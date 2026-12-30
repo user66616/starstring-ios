@@ -317,10 +317,10 @@
         <span>开启《轨迹》星空八音盒</span>
       </button>
       <div class="start-sub">
-        周杰伦《轨迹》· A 大调轨道八音盒<br />
-        演奏中也可直接点按星空发射星球、绘制星弦合奏
+        周杰伦《轨迹》· A 大调 · 75 BPM 原曲精校版 (v3)<br />
+        点按开始从副歌首句完整演奏
       </div>
-      <div class="start-note">iPhone 播放请关闭机身左侧静音开关并调大音量</div>
+      <div class="start-note">已支持 iPhone 静音模式下直接出声 · 请适当调大媒体音量</div>
     </div>
 
     <!-- Top Floating HUD -->
@@ -412,15 +412,15 @@
       comet:   { color: '#5cf5c2', rgb: [92, 245, 194],  radius: 6.4, octave: 1, trail: 74 }
     };
 
-    const SONG_BPM = 80;
+    const SONG_BPM = 75;
 
-    const mNote = (midi, beat, vel = 0.94, timbre = 'crystal') => ({ beat, midi, vel, isAcc: false, timbre });
-    const chordNotes = (midis, beat, totalBeats = 32, spread = 0.10) => midis.map((midi, idx) => ({
+    const mNote = (midi, beat, vel = 0.96, timbre = 'crystal') => ({ beat, midi, vel, isAcc: false, timbre });
+    const chordNotes = (midis, beat, totalBeats = 32, spread = 0.04) => midis.map((midi, idx) => ({
       beat: (beat + idx * spread) % totalBeats,
       midi,
-      vel: idx === 0 ? 0.48 : 0.34,
+      vel: idx === 0 ? 0.30 : 0.22,
       isAcc: true,
-      timbre: idx === 0 ? 'pulsar' : 'marimba'
+      timbre: 'marimba'
     }));
 
     // Verified note-for-note A Major arrangement of Jay Chou's 《轨迹》 (1 = A4 = MIDI 69)
@@ -692,7 +692,7 @@
         return buf;
       }
 
-      pluck(freq, kind, strength = 0.82, pan = 0) {
+      pluck(freq, kind, strength = 0.82, pan = 0, cleanSongNote = false) {
         if (this.isMuted || !this.isUnlocked || !this.ctx) return;
         if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
           this.ctx.resume().catch(() => {});
@@ -711,13 +711,16 @@
         } catch (_) {}
 
         outNode.connect(this.master);
-        if (this.delay) outNode.connect(this.delay);
+        // Keep song notes rhythmically razor-sharp (no off-beat echo delay); keep lush delay in free sandbox
+        if (this.delay && !cleanSongNote) outNode.connect(this.delay);
         if (this.reverb) outNode.connect(this.reverb);
 
-        const amp = Math.max(0.12, Math.min(0.46, strength * 0.42));
-        const dur = kind === 'pulsar' ? 2.5 : (kind === 'marimba' ? 1.5 : 2.0);
+        const amp = Math.max(0.08, Math.min(0.48, strength * 0.44));
+        const dur = cleanSongNote
+          ? (kind === 'marimba' ? 1.25 : 1.15)
+          : (kind === 'pulsar' ? 2.5 : (kind === 'marimba' ? 1.5 : 2.0));
         g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(amp, now + 0.008);
+        g.gain.linearRampToValueAtTime(amp, now + 0.006);
         g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
         const osc1 = this.ctx.createOscillator();
@@ -725,21 +728,22 @@
         const g2 = this.ctx.createGain();
 
         if (kind === 'crystal') {
-          osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, now);
-          osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 2.0, now);
-          g2.gain.setValueAtTime(0.32, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-        } else if (kind === 'marimba') {
+          // Pure singing piano / music-box bell: warm sine core + delicate 2nd harmonic attack
           osc1.type = 'sine'; osc1.frequency.setValueAtTime(freq, now);
           osc2.type = 'triangle'; osc2.frequency.setValueAtTime(freq * 2.0, now);
-          g2.gain.setValueAtTime(0.24, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          g2.gain.setValueAtTime(0.22, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        } else if (kind === 'marimba') {
+          osc1.type = 'sine'; osc1.frequency.setValueAtTime(freq, now);
+          osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 2.0, now);
+          g2.gain.setValueAtTime(0.14, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
         } else if (kind === 'pulsar') {
           osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, now);
           osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 0.5, now);
-          g2.gain.setValueAtTime(0.45, now); g2.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          g2.gain.setValueAtTime(0.42, now); g2.gain.exponentialRampToValueAtTime(0.001, now + dur);
         } else {
           osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, now);
           osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 3.0, now);
-          g2.gain.setValueAtTime(0.24, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          g2.gain.setValueAtTime(0.20, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
         }
 
         osc1.connect(g);
@@ -959,7 +963,7 @@
           if (state.songMelodyPlanet) state.songMelodyPlanet.glow = 1.0;
           flashNoteBadge(midiToLabel(l.fixedMidi), info.color);
         }
-        audio.pluck(freq, timbre, l.fixedVel, pan);
+        audio.pluck(freq, timbre, l.fixedVel, pan, true);
         spawnSparks(mx, my, info.color, l.isAcc ? 5 : 11);
         if (!l.isAcc) spawnRipple(mx, my, info.color, 42);
       }
@@ -1121,6 +1125,8 @@
             else if (p.y > state.h + margin) { p.y = state.h + margin; p.vy = -Math.abs(p.vy) * 0.85; }
           }
           for (const l of state.strings) {
+            // Keep the 《轨迹》 melody pure: free planets only pluck user-drawn strings
+            if (l.songBeat !== undefined) continue;
             if (state.elapsed - l.lastPluck <= 0.14) continue;
             for (const p of state.planets) {
               const hit = segIntersect(p.px, p.py, p.x, p.y, l.x1, l.y1, l.x2, l.y2);

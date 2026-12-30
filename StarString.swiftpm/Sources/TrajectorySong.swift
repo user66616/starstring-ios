@@ -25,20 +25,20 @@ struct OrbitalSongSection {
 
 /// Verified note-for-note orbital arrangement of Jay Chou's "轨迹" (Key of A Major, 4/4, 80 BPM).
 enum TrajectorySong {
-    static let bpm: Double = 80.0
+    static let bpm: Double = 75.0
 
-    private static func aMaj(_ midi: Int, at beat: Double, vel: Double = 0.94, timbre: PlanetKind = .crystal) -> OrbitalSongNote {
+    private static func aMaj(_ midi: Int, at beat: Double, vel: Double = 0.96, timbre: PlanetKind = .crystal) -> OrbitalSongNote {
         OrbitalSongNote(beat: beat, midi: midi, velocity: vel, isAccompaniment: false, timbre: timbre)
     }
 
-    private static func chord(_ midis: [Int], at beat: Double, totalBeats: Double = 32.0, spread: Double = 0.10) -> [OrbitalSongNote] {
+    private static func chord(_ midis: [Int], at beat: Double, totalBeats: Double = 32.0, spread: Double = 0.04) -> [OrbitalSongNote] {
         midis.enumerated().map { idx, m in
             OrbitalSongNote(
                 beat: (beat + Double(idx) * spread).truncatingRemainder(dividingBy: totalBeats),
                 midi: m,
-                velocity: idx == 0 ? 0.48 : 0.34,
+                velocity: idx == 0 ? 0.30 : 0.22,
                 isAccompaniment: true,
-                timbre: idx == 0 ? .pulsar : .marimba
+                timbre: .marimba
             )
         }
     }
