@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="星弦 StarString" />
+  <meta name="theme-color" content="#050712" />
+  <title>星弦 StarString · 《轨迹》宇宙八音盒</title>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050712;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      overscroll-behavior: none;
+    }
+    #app {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    #cosmosCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    .glass {
+      background: rgba(18, 22, 42, 0.62);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    /* Start Overlay */
+    #startOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 48%, rgba(12, 16, 38, 0.32), rgba(3, 5, 14, 0.72));
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      transition: opacity 0.3s ease;
+      padding: 24px;
+      text-align: center;
+    }
+    #startOverlay.hidden {
+      display: none;
+    }
+    .start-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 26px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fef3c7;
+      border: 1px solid rgba(250, 194, 117, 0.55);
+      background: rgba(25, 22, 44, 0.78);
+      box-shadow: 0 0 28px rgba(250, 194, 117, 0.38);
+      cursor: pointer;
+    }
+    .start-btn:active {
+      transform: scale(0.96);
+    }
+    .start-sub {
+      margin-top: 12px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.76);
+      line-height: 1.5;
+    }
+    .start-note {
+      margin-top: 8px;
+      font-size: 12px;
+      color: rgba(250, 194, 117, 0.8);
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: absolute;
+      top: calc(var(--safe-top) + 10px);
+      left: calc(var(--safe-left) + 12px);
+      right: calc(var(--safe-right) + 12px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    select.pill-select {
+      appearance: none;
+      -webkit-appearance: none;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 26px 7px 12px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    .select-arrow {
+      position: absolute;
+      right: 10px;
+      pointer-events: none;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.65);
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .icon-btn:active, .pill-btn:active {
+      transform: scale(0.93);
+    }
+    .icon-btn.active {
+      border-color: rgba(112, 219, 255, 0.75);
+      color: #70dbff;
+      background: rgba(112, 219, 255, 0.16);
+    }
+    .sub-pill-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .section-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+    }
+    .section-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .section-btn.active {
+      background: #fac275;
+      color: #0b0d17;
+      font-weight: 600;
+    }
+    .note-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .note-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #fac275;
+      box-shadow: 0 0 8px #fac275;
+    }
+    .hint-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.84);
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: absolute;
+      bottom: calc(var(--safe-bottom) + 12px);
+      left: calc(var(--safe-left) + 12px);
+      right: calc(var(--safe-right) + 12px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .timbre-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .timbre-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.78);
+      cursor: pointer;
+    }
+    .timbre-btn.active {
+      color: #ffffff;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .tool-bar {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .tool-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tool-btn.active {
+      background: #ffffff;
+      color: #0b0d17;
+      font-weight: 600;
+    }
+    .transport {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .speed-btn {
+      padding: 0 9px;
+      height: 34px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #ffffff;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="cosmosCanvas"></canvas>
+
+    <!-- Full-screen Tap-to-Start Overlay (guarantees iOS Safari Web Audio unlock) -->
+    <div id="startOverlay">
+      <button id="startBtn" class="start-btn" type="button">
+        <span>▶</span>
+        <span>开启《轨迹》星空八音盒</span>
+      </button>
+      <div class="start-sub">
+        周杰伦《轨迹》· A 大调轨道八音盒<br />
+        演奏中也可直接点按星空发射星球、绘制星弦合奏
+      </div>
+      <div class="start-note">iPhone 播放请关闭机身左侧静音开关并调大音量</div>
+    </div>
+
+    <!-- Top Floating HUD -->
+    <div class="top-hud">
+      <div class="top-row">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="select-wrap">
+            <select id="presetSelect" class="glass pill-select" aria-label="星系预设">
+              <option value="guijiSong">✦ 轨迹 · 周杰伦</option>
+              <option value="musicBox">✦ 银河八音盒</option>
+              <option value="binaryDance">✦ 双星共鸣</option>
+              <option value="meteorHarp">✦ 流星竖琴</option>
+              <option value="emptyVoid">✦ 空白宇宙</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+          <div class="select-wrap">
+            <select id="scaleSelect" class="glass pill-select" aria-label="音乐调式">
+              <option value="trajectoryA">● A大调</option>
+              <option value="pentatonic">● 五声星云</option>
+              <option value="lydian">● 梦境利底亚</option>
+              <option value="hirajoshi">● 樱花和风</option>
+              <option value="synthwave">● 赛博暗夜</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="tiltBtn" class="glass icon-btn" type="button" title="倾斜手机重力感应">🧭</button>
+          <button id="muteBtn" class="glass icon-btn" type="button" title="音效开关">🔊</button>
+        </div>
+      </div>
+
+      <div class="sub-pill-row">
+        <div id="songSectionBar" class="glass section-bar">
+          <button data-section="0" class="section-btn active" type="button">副歌 A</button>
+          <button data-section="1" class="section-btn" type="button">副歌 B</button>
+          <button data-section="2" class="section-btn" type="button">星河间奏</button>
+        </div>
+        <div id="hintPill" class="glass hint-pill hidden">轻点星空自动入轨 · 拖拽弹射星球</div>
+        <div class="glass note-badge">
+          <span id="noteDot" class="note-dot"></span>
+          <span id="noteLabel">A4</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Control Dock -->
+    <div class="bottom-dock">
+      <div id="timbreRow" class="timbre-row">
+        <button data-kind="crystal" class="glass timbre-btn active" type="button"><span class="dot" style="background:#70dbff"></span>冰晶</button>
+        <button data-kind="marimba" class="glass timbre-btn" type="button"><span class="dot" style="background:#ff9e57"></span>熔岩</button>
+        <button data-kind="pulsar" class="glass timbre-btn" type="button"><span class="dot" style="background:#c77aff"></span>脉冲</button>
+        <button data-kind="comet" class="glass timbre-btn" type="button"><span class="dot" style="background:#5cf5c2"></span>彗星</button>
+      </div>
+
+      <div class="controls-row">
+        <div class="glass tool-bar">
+          <button data-tool="launchPlanet" class="tool-btn active" type="button">发射星球</button>
+          <button data-tool="drawString" class="tool-btn" type="button">绘制星弦</button>
+          <button data-tool="placeAttractor" class="tool-btn" type="button">引力星核</button>
+        </div>
+        <div class="transport">
+          <button id="speedBtn" class="glass speed-btn" type="button">1.0x</button>
+          <button id="pauseBtn" class="glass icon-btn" type="button" title="暂停或播放">⏸</button>
+          <button id="undoBtn" class="glass icon-btn" type="button" title="撤销">↶</button>
+          <button id="clearBtn" class="glass icon-btn" type="button" style="color:#fda4af" title="清空">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Musical Scales, Timbres & Jay Chou "轨迹" Orbital Score (A Major, 70 BPM)
+    // =========================================================================
+    const SCALES = {
+      trajectoryA: { accent: '#fac275', rgb: [250, 194, 117], midi: [57, 59, 61, 62, 64, 66, 68, 69, 71, 73, 76, 78, 81] },
+      pentatonic:  { accent: '#73c7ff', rgb: [115, 199, 255], midi: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84] },
+      lydian:      { accent: '#cc8fff', rgb: [204, 143, 255], midi: [53, 57, 60, 64, 66, 67, 69, 71, 72, 76, 79] },
+      hirajoshi:   { accent: '#ff94bd', rgb: [255, 148, 189], midi: [62, 64, 65, 69, 70, 74, 76, 77, 81, 82, 86] },
+      synthwave:   { accent: '#47f5d1', rgb: [71, 245, 209],  midi: [57, 60, 64, 67, 71, 72, 74, 76, 79, 83, 81] }
+    };
+
+    const PLANET_KINDS = {
+      crystal: { color: '#70dbff', rgb: [112, 219, 255], radius: 8.4, octave: 1, trail: 42 },
+      marimba: { color: '#ff9e57', rgb: [255, 158, 87],  radius: 10.6, octave: 0, trail: 36 },
+      pulsar:  { color: '#c77aff', rgb: [199, 122, 255], radius: 13.0, octave: -1, trail: 28 },
+      comet:   { color: '#5cf5c2', rgb: [92, 245, 194],  radius: 6.4, octave: 1, trail: 74 }
+    };
+
+    const SONG_BPM = 70;
+    const BEATS_PER_ORBIT = 16;
+
+    const mNote = (midi, beat, vel = 0.88, timbre = 'crystal') => ({ beat, midi, vel, isAcc: false, timbre });
+    const chordNotes = (midis, beat, spread = 0.08) => midis.map((midi, idx) => ({
+      beat: (beat + idx * spread) % BEATS_PER_ORBIT,
+      midi,
+      vel: idx === 0 ? 0.62 : 0.44,
+      isAcc: true,
+      timbre: idx === 0 ? 'pulsar' : 'marimba'
+    }));
+
+    const GUIJI_SECTIONS = [
+      {
+        name: '副歌 A',
+        notes: [
+          mNote(73, 0.0, 0.78), mNote(76, 0.5, 0.85), mNote(76, 1.0, 0.96), mNote(73, 1.75, 0.80), mNote(73, 2.25, 0.86),
+          mNote(73, 3.0, 0.76), mNote(76, 3.5, 0.84),
+          mNote(76, 4.0, 0.94), mNote(71, 4.75, 0.80), mNote(71, 5.25, 0.86),
+          mNote(71, 6.0, 0.78), mNote(73, 6.5, 0.84), mNote(78, 7.0, 0.92), mNote(78, 7.5, 0.90),
+          mNote(81, 8.0, 1.00), mNote(80, 8.5, 0.94), mNote(76, 9.0, 0.92),
+          mNote(73, 10.25, 0.78), mNote(74, 10.75, 0.84), mNote(78, 11.25, 0.92), mNote(78, 11.75, 0.86),
+          mNote(78, 12.25, 0.88), mNote(76, 12.75, 0.85), mNote(76, 13.25, 0.88), mNote(73, 13.75, 0.82),
+          mNote(73, 14.25, 0.84), mNote(71, 14.75, 0.80), mNote(73, 15.12, 0.82), mNote(74, 15.50, 0.86),
+          ...chordNotes([57, 64, 69], 1.0),
+          ...chordNotes([56, 64, 68], 4.0),
+          ...chordNotes([54, 61, 66], 7.0),
+          ...chordNotes([52, 61, 64], 9.0),
+          ...chordNotes([50, 57, 62], 11.25),
+          ...chordNotes([54, 61, 66], 13.25),
+          ...chordNotes([59, 62, 66], 14.75)
+        ]
+      },
+      {
+        name: '副歌 B',
+        notes: [
+          mNote(73, 0.0, 0.84), mNote(71, 0.5, 0.90),
+          mNote(73, 1.75, 0.78), mNote(76, 2.25, 0.85), mNote(76, 2.75, 0.95), mNote(73, 3.5, 0.80), mNote(73, 4.0, 0.86),
+          mNote(73, 4.75, 0.76), mNote(76, 5.25, 0.85), mNote(76, 5.75, 0.94), mNote(71, 6.5, 0.80), mNote(71, 7.0, 0.86),
+          mNote(71, 7.75, 0.78), mNote(73, 8.25, 0.84), mNote(78, 8.75, 0.92), mNote(78, 9.25, 0.90),
+          mNote(81, 9.75, 1.00), mNote(80, 10.25, 0.94), mNote(76, 10.75, 0.92),
+          mNote(74, 11.75, 0.84), mNote(78, 12.25, 0.90), mNote(76, 12.75, 0.86),
+          mNote(77, 13.25, 0.92), mNote(78, 13.75, 0.94), mNote(73, 14.25, 0.84), mNote(71, 14.75, 0.84), mNote(69, 15.25, 0.92),
+          ...chordNotes([52, 59, 64], 0.5),
+          ...chordNotes([57, 64, 69], 2.75),
+          ...chordNotes([56, 64, 68], 5.75),
+          ...chordNotes([54, 61, 66], 8.75),
+          ...chordNotes([52, 61, 64], 10.75),
+          ...chordNotes([50, 57, 62], 11.75),
+          ...chordNotes([49, 56, 61], 13.25),
+          ...chordNotes([54, 61, 66], 13.75),
+          ...chordNotes([52, 59, 64], 14.75),
+          ...chordNotes([57, 61, 64], 15.25)
+        ]
+      },
+      {
+        name: '星河间奏',
+        notes: [
+          mNote(73, 0.0, 0.82, 'comet'), mNote(76, 1.0, 0.84, 'comet'), mNote(81, 2.0, 0.88, 'crystal'), mNote(80, 3.0, 0.82, 'comet'),
+          mNote(76, 4.0, 0.84, 'comet'), mNote(71, 5.0, 0.80, 'comet'), mNote(76, 6.0, 0.86, 'crystal'), mNote(73, 7.0, 0.82, 'comet'),
+          mNote(74, 8.0, 0.84, 'comet'), mNote(78, 9.0, 0.88, 'crystal'), mNote(81, 10.0, 0.90, 'crystal'), mNote(76, 11.0, 0.84, 'comet'),
+          mNote(74, 12.0, 0.82, 'comet'), mNote(73, 13.0, 0.84, 'comet'), mNote(71, 14.0, 0.86, 'crystal'), mNote(76, 15.0, 0.80, 'comet'),
+          ...chordNotes([57, 64, 69], 0.0),
+          ...chordNotes([56, 64, 68], 4.0),
+          ...chordNotes([50, 57, 62], 8.0),
+          ...chordNotes([52, 59, 64], 12.0)
+        ]
+      }
+    ];
+
+    const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    function freqForLength(scaleKey, normLen, octaveShift = 0) {
+      const notes = SCALES[scaleKey].midi;
+      const idx = Math.round((1 - Math.max(0, Math.min(1, normLen))) * (notes.length - 1));
+      const midi = notes[Math.max(0, Math.min(notes.length - 1, idx))] + octaveShift * 12;
+      return { freq: midiToFreq(midi), midi };
+    }
+    function midiToLabel(midi) {
+      const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      return `${names[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+    }
+
+    // =========================================================================
+    // 2. iOS Safari-Safe Polyphonic Web Audio Synthesizer + Hall Reverb
+    // =========================================================================
+    class CosmicAudio {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.delay = null;
+        this.reverb = null;
+        this.isMuted = false;
+        this.isUnlocked = false;
+      }
+
+      unlock() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!this.ctx) {
+          this.ctx = new AudioCtx();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.72;
+
+          this.delay = this.ctx.createDelay(1.0);
+          this.delay.delayTime.value = 0.28;
+          const fb = this.ctx.createGain();
+          fb.gain.value = 0.24;
+          const lpf = this.ctx.createBiquadFilter();
+          lpf.type = 'lowpass';
+          lpf.frequency.value = 3200;
+          const delayWet = this.ctx.createGain();
+          delayWet.gain.value = 0.22;
+
+          this.delay.connect(lpf);
+          lpf.connect(fb);
+          fb.connect(this.delay);
+          lpf.connect(delayWet);
+          delayWet.connect(this.master);
+
+          this.reverb = this.ctx.createConvolver();
+          this.reverb.buffer = this.buildImpulse(2.2, 2.7);
+          const revWet = this.ctx.createGain();
+          revWet.gain.value = 0.34;
+          this.reverb.connect(revWet);
+          revWet.connect(this.master);
+
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 18;
+          comp.ratio.value = 4;
+          this.master.connect(comp);
+          comp.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        // Play silent 1-sample buffer to guarantee iOS Safari hardware audio unlock
+        try {
+          const buf = this.ctx.createBuffer(1, 1, 22050);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(this.ctx.destination);
+          src.start(0);
+        } catch (_) {}
+        this.isUnlocked = true;
+      }
+
+      buildImpulse(seconds, decay) {
+        const rate = this.ctx.sampleRate;
+        const len = Math.floor(rate * seconds);
+        const buf = this.ctx.createBuffer(2, len, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+          }
+        }
+        return buf;
+      }
+
+      pluck(freq, kind, strength = 0.78, pan = 0) {
+        if (this.isMuted || !this.isUnlocked || !this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        const now = this.ctx.currentTime;
+        const g = this.ctx.createGain();
+        const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+        if (panner) {
+          panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+          g.connect(panner);
+          panner.connect(this.master);
+          panner.connect(this.delay);
+          panner.connect(this.reverb);
+        } else {
+          g.connect(this.master);
+          g.connect(this.delay);
+          g.connect(this.reverb);
+        }
+
+        const amp = Math.max(0.07, Math.min(0.30, strength * 0.27));
+        const dur = kind === 'pulsar' ? 2.5 : (kind === 'marimba' ? 1.5 : 2.0);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(amp, now + 0.009);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const g2 = this.ctx.createGain();
+
+        if (kind === 'crystal') {
+          osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, now);
+          osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 2.0, now);
+          g2.gain.setValueAtTime(0.28, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        } else if (kind === 'marimba') {
+          osc1.type = 'sine'; osc1.frequency.setValueAtTime(freq, now);
+          osc2.type = 'triangle'; osc2.frequency.setValueAtTime(freq * 2.0, now);
+          g2.gain.setValueAtTime(0.22, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        } else if (kind === 'pulsar') {
+          osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, now);
+          osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 0.5, now);
+          g2.gain.setValueAtTime(0.42, now); g2.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        } else {
+          osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, now);
+          osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 3.0, now);
+          g2.gain.setValueAtTime(0.22, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        }
+
+        osc1.connect(g);
+        osc2.connect(g2);
+        g2.connect(g);
+        osc1.start(now); osc2.start(now);
+        osc1.stop(now + dur + 0.05); osc2.stop(now + dur + 0.05);
+      }
+    }
+
+    // =========================================================================
+    // 3. Simulation & Orbital Sequencer
+    // =========================================================================
+    const canvas = document.getElementById('cosmosCanvas');
+    const ctx = canvas.getContext('2d');
+    const audio = new CosmicAudio();
+    const G = 320000;
+    const SOFTENING_SQ = 900;
+
+    const state = {
+      w: window.innerWidth,
+      h: window.innerHeight,
+      scale: 'trajectoryA',
+      tool: 'launchPlanet',
+      planetKind: 'crystal',
+      preset: 'guijiSong',
+      timeScale: 1.0,
+      isPaused: false,
+      tiltEnabled: false,
+      tiltX: 0,
+      tiltY: 0,
+      elapsed: 0,
+      songSectionIndex: 0,
+      songBeat: -0.25,
+      songInnerR: 100,
+      songOuterR: 160,
+      songMelodyPlanet: null,
+      songChordPlanet: null,
+      stars: [],
+      planets: [],
+      strings: [],
+      sparks: [],
+      ripples: [],
+      bgStars: [],
+      dragStart: null,
+      dragCurrent: null,
+      previewOrbit: []
+    };
+
+    for (let i = 0; i < 105; i++) {
+      state.bgStars.push({
+        nx: Math.random(), ny: Math.random(),
+        size: 1 + Math.random() * 1.7,
+        opacity: 0.18 + Math.random() * 0.55,
+        speed: 0.8 + Math.random() * 2.0,
+        offset: Math.random() * Math.PI * 2
+      });
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const prevW = state.w, prevH = state.h;
+      state.w = window.innerWidth;
+      state.h = window.innerHeight;
+      canvas.width = Math.round(state.w * dpr);
+      canvas.height = Math.round(state.h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (state.stars.length > 0 && (Math.abs(state.w - prevW) > 2 || Math.abs(state.h - prevH) > 2)) {
+        const dx = (state.w - prevW) * 0.5;
+        const dy = (state.h - prevH) * 0.5;
+        state.stars.forEach(s => { s.x += dx; s.y += dy; });
+        state.planets.forEach(p => {
+          p.x += dx; p.y += dy; p.px += dx; p.py += dy;
+          p.trail.forEach(pt => { pt.x += dx; pt.y += dy; });
+        });
+        state.strings.forEach(l => { l.x1 += dx; l.y1 += dy; l.x2 += dx; l.y2 += dy; });
+        if (state.preset === 'guijiSong') rebuildSongSectionStrings(state.songSectionIndex);
+      }
+    }
+
+    function rebuildSongSectionStrings(idx) {
+      state.strings = state.strings.filter(l => l.songBeat === undefined);
+      const sun = state.stars[0];
+      if (!sun) return;
+      const minDim = Math.min(state.w, state.h);
+      state.songInnerR = minDim * 0.26;
+      state.songOuterR = minDim * 0.415;
+
+      for (const n of GUIJI_SECTIONS[idx].notes) {
+        const angle = -Math.PI * 0.5 + (n.beat / BEATS_PER_ORBIT) * Math.PI * 2;
+        const cosA = Math.cos(angle), sinA = Math.sin(angle);
+        const pitchNorm = Math.max(0, Math.min(1, (n.midi - 48) / 36));
+        const halfSpan = n.isAcc ? (15 + (1 - pitchNorm) * 13) : (13 + (1 - pitchNorm) * 23);
+        const centerR = n.isAcc ? state.songOuterR : state.songInnerR;
+        const r1 = Math.max(sun.radius + 14, centerR - halfSpan * 0.55);
+        const r2 = centerR + halfSpan * 0.65;
+        state.strings.push({
+          x1: sun.x + cosA * r1, y1: sun.y + sinA * r1,
+          x2: sun.x + cosA * r2, y2: sun.y + sinA * r2,
+          amp: 0, phase: 0, pluckT: 0.5, flash: 0, lastPluck: -10,
+          color: n.isAcc ? PLANET_KINDS.marimba.color : PLANET_KINDS.crystal.color,
+          fixedMidi: n.midi, fixedVel: n.vel, fixedTimbre: n.timbre, songBeat: n.beat, isAcc: n.isAcc
+        });
+      }
+      refreshSectionUI();
+    }
+
+    function addCircularPlanet(radius, angle, kind, star, clockwise = false) {
+      const x = star.x + Math.cos(angle) * radius;
+      const y = star.y + Math.sin(angle) * radius;
+      const spd = Math.sqrt((G * star.mass) / radius);
+      const dir = clockwise ? -1 : 1;
+      state.planets.push({ x, y, px: x, py: y, vx: -Math.sin(angle) * spd * dir, vy: Math.cos(angle) * spd * dir, kind, trail: [], glow: 0 });
+    }
+
+    function loadPreset(presetKey) {
+      state.preset = presetKey;
+      state.stars = []; state.planets = []; state.strings = []; state.sparks = []; state.ripples = [];
+      state.songMelodyPlanet = null; state.songChordPlanet = null;
+
+      const cx = state.w * 0.5, cy = state.h * 0.48;
+      const minDim = Math.min(state.w, state.h);
+      const isSong = presetKey === 'guijiSong';
+      document.getElementById('songSectionBar').classList.toggle('hidden', !isSong);
+      document.getElementById('hintPill').classList.toggle('hidden', isSong);
+
+      if (isSong) {
+        state.scale = 'trajectoryA';
+        document.getElementById('scaleSelect').value = 'trajectoryA';
+        state.songSectionIndex = 0; state.songBeat = -0.25;
+        const sun = { x: cx, y: cy, mass: 12.0, radius: 21, pulse: 0 };
+        state.stars.push(sun);
+        state.songInnerR = minDim * 0.26; state.songOuterR = minDim * 0.415;
+        state.songMelodyPlanet = { x: cx, y: cy - state.songInnerR, px: cx, py: cy - state.songInnerR, kind: 'crystal', trail: [], glow: 0 };
+        state.songChordPlanet = { x: cx, y: cy - state.songOuterR, px: cx, py: cy - state.songOuterR, kind: 'marimba', trail: [], glow: 0 };
+        rebuildSongSectionStrings(0);
+      } else if (presetKey === 'musicBox') {
+        const sun = { x: cx, y: cy, mass: 12.0, radius: 21, pulse: 0 };
+        state.stars.push(sun);
+        [[0.14, 0.35, -0.35], [0.16, 0.40, 0.28], [0.18, 0.44, 1.05], [0.15, 0.37, 2.05], [0.20, 0.45, 3.35]].forEach(([r1, r2, a]) => {
+          state.strings.push({
+            x1: cx + Math.cos(a) * minDim * r1, y1: cy + Math.sin(a) * minDim * r1,
+            x2: cx + Math.cos(a + 0.42) * minDim * r2, y2: cy + Math.sin(a + 0.42) * minDim * r2,
+            amp: 0, phase: 0, pluckT: 0.5, flash: 0, lastPluck: -10, color: SCALES[state.scale].accent
+          });
+        });
+        addCircularPlanet(minDim * 0.22, 0.4, 'crystal', sun, false);
+        addCircularPlanet(minDim * 0.32, 2.3, 'marimba', sun, false);
+        addCircularPlanet(minDim * 0.42, 4.4, 'pulsar', sun, true);
+      } else if (presetKey === 'binaryDance') {
+        const sep = minDim * 0.17;
+        state.stars.push({ x: cx - sep, y: cy, mass: 9.0, radius: 18, pulse: 0 });
+        state.stars.push({ x: cx + sep, y: cy, mass: 9.0, radius: 18, pulse: 1.5 });
+        const span = minDim * 0.38;
+        [[cx, cy - span, cx, cy - minDim * 0.08], [cx, cy + minDim * 0.08, cx, cy + span],
+         [cx - span * 0.85, cy - span * 0.55, cx + span * 0.85, cy - span * 0.55],
+         [cx - span * 0.75, cy + span * 0.58, cx + span * 0.75, cy + span * 0.58]].forEach(([x1, y1, x2, y2]) => state.strings.push({
+          x1, y1, x2, y2, amp: 0, phase: 0, pluckT: 0.5, flash: 0, lastPluck: -10, color: SCALES[state.scale].accent
+        }));
+        state.planets.push({ x: cx, y: cy - minDim * 0.27, px: cx, py: cy - minDim * 0.27, vx: 165, vy: 28, kind: 'comet', trail: [], glow: 0 });
+        state.planets.push({ x: cx, y: cy + minDim * 0.29, px: cx, py: cy + minDim * 0.29, vx: -158, vy: -22, kind: 'crystal', trail: [], glow: 0 });
+        state.planets.push({ x: cx - minDim * 0.40, y: cy, px: cx - minDim * 0.40, py: cy, vx: 0, vy: -162, kind: 'pulsar', trail: [], glow: 0 });
+      } else if (presetKey === 'meteorHarp') {
+        const sun = { x: cx, y: cy, mass: 13.5, radius: 21, pulse: 0 };
+        state.stars.push(sun);
+        [0.24, 0.32, 0.40, 0.46].forEach((wf, idx) => {
+          const yOff = (idx % 2 === 0 ? -1 : 1) * minDim * (0.14 + idx * 0.068);
+          const hw = minDim * wf * 0.58;
+          state.strings.push({
+            x1: cx - hw, y1: cy + yOff, x2: cx + hw, y2: cy + yOff,
+            amp: 0, phase: 0, pluckT: 0.5, flash: 0, lastPluck: -10, color: SCALES[state.scale].accent
+          });
+        });
+        [[0.40, 0.72, 'comet'], [0.31, 0.78, 'crystal'], [0.45, 0.68, 'marimba']].forEach(([rf, sf, kind], idx) => {
+          const a = idx * 2.1 + 0.3, r = minDim * rf;
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+          const spd = Math.sqrt((G * sun.mass) / r) * sf;
+          state.planets.push({ x, y, px: x, py: y, vx: -Math.sin(a) * spd, vy: Math.cos(a) * spd, kind, trail: [], glow: 0 });
+        });
+      } else {
+        state.stars.push({ x: cx, y: cy, mass: 12.0, radius: 21, pulse: 0 });
+      }
+    }
+
+    function selectSongSection(idx) {
+      state.songSectionIndex = idx;
+      state.songBeat = -0.2;
+      if (state.songMelodyPlanet) state.songMelodyPlanet.trail = [];
+      if (state.songChordPlanet) state.songChordPlanet.trail = [];
+      rebuildSongSectionStrings(idx);
+    }
+
+    function flashNoteBadge(label, color) {
+      document.getElementById('noteLabel').textContent = label;
+      const dot = document.getElementById('noteDot');
+      dot.style.background = color;
+      dot.style.boxShadow = `0 0 10px ${color}`;
+    }
+
+    function triggerSongStrings(predicate) {
+      for (const l of state.strings) {
+        if (l.songBeat === undefined || !predicate(l.songBeat)) continue;
+        const timbre = l.fixedTimbre || 'crystal';
+        const info = PLANET_KINDS[timbre];
+        const freq = midiToFreq(l.fixedMidi);
+        const mx = (l.x1 + l.x2) * 0.5, my = (l.y1 + l.y2) * 0.5;
+        const pan = (mx / Math.max(1, state.w)) * 2 - 1;
+
+        l.lastPluck = state.elapsed;
+        l.amp = l.isAcc ? 9.5 : 15.5; l.phase = 0; l.pluckT = 0.5; l.flash = 1.0; l.color = info.color;
+        if (l.isAcc) {
+          if (state.songChordPlanet) state.songChordPlanet.glow = 0.9;
+        } else {
+          if (state.songMelodyPlanet) state.songMelodyPlanet.glow = 1.0;
+          flashNoteBadge(midiToLabel(l.fixedMidi), info.color);
+        }
+        audio.pluck(freq, timbre, l.fixedVel, pan);
+        spawnSparks(mx, my, info.color, l.isAcc ? 5 : 11);
+        if (!l.isAcc) spawnRipple(mx, my, info.color, 42);
+      }
+    }
+
+    function stepSongSequencer(simDt, rawDt) {
+      const sun = state.stars[0];
+      if (!sun) return;
+      const prevBeat = state.songBeat;
+      let nextBeat = prevBeat + simDt * (SONG_BPM / 60);
+      let wrapped = false;
+      if (nextBeat >= BEATS_PER_ORBIT) { nextBeat -= BEATS_PER_ORBIT; wrapped = true; }
+      state.songBeat = nextBeat;
+
+      const angle = -Math.PI * 0.5 + (Math.max(0, nextBeat) / BEATS_PER_ORBIT) * Math.PI * 2;
+      const cosA = Math.cos(angle), sinA = Math.sin(angle);
+      if (state.songMelodyPlanet) {
+        const mp = state.songMelodyPlanet;
+        mp.px = mp.x; mp.py = mp.y;
+        mp.x = sun.x + cosA * state.songInnerR; mp.y = sun.y + sinA * state.songInnerR;
+        mp.trail.push({ x: mp.x, y: mp.y }); if (mp.trail.length > 44) mp.trail.shift();
+        mp.glow = Math.max(0, mp.glow - rawDt * 2.8);
+      }
+      if (state.songChordPlanet) {
+        const cp = state.songChordPlanet;
+        cp.px = cp.x; cp.py = cp.y;
+        cp.x = sun.x + cosA * state.songOuterR; cp.y = sun.y + sinA * state.songOuterR;
+        cp.trail.push({ x: cp.x, y: cp.y }); if (cp.trail.length > 34) cp.trail.shift();
+        cp.glow = Math.max(0, cp.glow - rawDt * 2.6);
+      }
+
+      if (!wrapped) {
+        triggerSongStrings(b => b > prevBeat && b <= nextBeat);
+      } else {
+        triggerSongStrings(b => b > prevBeat);
+        state.songSectionIndex = (state.songSectionIndex + 1) % GUIJI_SECTIONS.length;
+        rebuildSongSectionStrings(state.songSectionIndex);
+        triggerSongStrings(b => b >= 0 && b <= nextBeat);
+      }
+    }
+
+    function accelerationAt(x, y) {
+      let ax = state.tiltEnabled ? state.tiltX * 220 : 0;
+      let ay = state.tiltEnabled ? state.tiltY * 220 : 0;
+      for (const s of state.stars) {
+        const dx = s.x - x, dy = s.y - y;
+        const distSq = dx * dx + dy * dy + SOFTENING_SQ;
+        const f = (G * s.mass) / distSq;
+        const inv = 1 / Math.sqrt(distSq);
+        ax += dx * inv * f; ay += dy * inv * f;
+      }
+      return { ax, ay };
+    }
+
+    function launchVelocity(start, curr) {
+      let vx = (start.x - curr.x) * 2.45, vy = (start.y - curr.y) * 2.45;
+      const mag = Math.hypot(vx, vy);
+      if (mag > 460) { const s = 460 / mag; vx *= s; vy *= s; }
+      return { vx, vy };
+    }
+
+    function autoCircularVelocity(pt) {
+      if (!state.stars.length) return { vx: 120, vy: 0 };
+      let nearest = state.stars[0], best = Infinity;
+      for (const s of state.stars) {
+        const d = Math.hypot(s.x - pt.x, s.y - pt.y);
+        if (d < best) { best = d; nearest = s; }
+      }
+      const dx = pt.x - nearest.x, dy = pt.y - nearest.y;
+      const dist = Math.max(36, Math.hypot(dx, dy));
+      const spd = Math.sqrt((G * nearest.mass) / dist);
+      return { vx: (-dy / dist) * spd, vy: (dx / dist) * spd };
+    }
+
+    function predictOrbit(start, vel) {
+      const pts = [{ x: start.x, y: start.y }];
+      let x = start.x, y = start.y, vx = vel.vx, vy = vel.vy;
+      for (let i = 0; i < 68; i++) {
+        const { ax, ay } = accelerationAt(x, y);
+        vx += ax * 0.022; vy += ay * 0.022;
+        x += vx * 0.022; y += vy * 0.022;
+        pts.push({ x, y });
+      }
+      return pts;
+    }
+
+    function segIntersect(x1, y1, x2, y2, x3, y3, x4, y4) {
+      const rx = x2 - x1, ry = y2 - y1, sx = x4 - x3, sy = y4 - y3;
+      const denom = rx * sy - ry * sx;
+      if (Math.abs(denom) < 1e-6) return null;
+      const qpx = x3 - x1, qpy = y3 - y1;
+      const t = (qpx * sy - qpy * sx) / denom;
+      const u = (qpx * ry - qpy * rx) / denom;
+      return (t >= 0 && t <= 1 && u >= 0 && u <= 1) ? { x: x1 + t * rx, y: y1 + t * ry, u } : null;
+    }
+
+    function spawnSparks(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, spd = 32 + Math.random() * 110, ml = 0.35 + Math.random() * 0.4;
+        state.sparks.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, size: 1.6 + Math.random() * 2.2, life: ml, maxLife: ml });
+      }
+      if (state.sparks.length > 160) state.sparks.splice(0, state.sparks.length - 160);
+    }
+
+    function spawnRipple(x, y, color, maxR = 46) {
+      state.ripples.push({ x, y, r: 4, maxR, color, opacity: 0.85 });
+    }
+
+    function normalizedLength(len) {
+      const maxLen = Math.max(220, Math.min(state.w, state.h) * 0.8);
+      return (len - 50) / Math.max(1, maxLen - 50);
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const rawDt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      state.stars.forEach(s => { s.pulse += rawDt * 2.2; });
+      const drag = Math.exp(-rawDt * 2.4);
+      for (let i = state.sparks.length - 1; i >= 0; i--) {
+        const sp = state.sparks[i];
+        sp.x += sp.vx * rawDt; sp.y += sp.vy * rawDt;
+        sp.vx *= drag; sp.vy *= drag; sp.life -= rawDt;
+        if (sp.life <= 0) state.sparks.splice(i, 1);
+      }
+      for (let i = state.ripples.length - 1; i >= 0; i--) {
+        const rp = state.ripples[i];
+        rp.r += (rp.maxR - rp.r) * Math.min(1, rawDt * 6.5) + rawDt * 24;
+        rp.opacity -= rawDt * 1.65;
+        if (rp.opacity <= 0) state.ripples.splice(i, 1);
+      }
+      for (const l of state.strings) {
+        if (l.amp > 0.05) { l.phase += rawDt * 42; l.amp *= Math.exp(-rawDt * 4.2); } else l.amp = 0;
+        l.flash = Math.max(0, l.flash - rawDt * 2.2);
+      }
+
+      if (!state.isPaused) {
+        const simDt = rawDt * state.timeScale;
+        state.elapsed += simDt;
+        if (state.preset === 'guijiSong') stepSongSequencer(simDt, rawDt);
+
+        const subDt = simDt / 4, margin = 130;
+        for (let k = 0; k < 4; k++) {
+          for (const p of state.planets) {
+            p.px = p.x; p.py = p.y;
+            const { ax, ay } = accelerationAt(p.x, p.y);
+            p.vx += ax * subDt; p.vy += ay * subDt;
+            const spd = Math.hypot(p.vx, p.vy);
+            if (spd > 620) { p.vx *= 620 / spd; p.vy *= 620 / spd; }
+            p.x += p.vx * subDt; p.y += p.vy * subDt;
+            if (p.x < -margin) { p.x = -margin; p.vx = Math.abs(p.vx) * 0.85; }
+            else if (p.x > state.w + margin) { p.x = state.w + margin; p.vx = -Math.abs(p.vx) * 0.85; }
+            if (p.y < -margin) { p.y = -margin; p.vy = Math.abs(p.vy) * 0.85; }
+            else if (p.y > state.h + margin) { p.y = state.h + margin; p.vy = -Math.abs(p.vy) * 0.85; }
+          }
+          for (const l of state.strings) {
+            if (state.elapsed - l.lastPluck <= 0.14) continue;
+            for (const p of state.planets) {
+              const hit = segIntersect(p.px, p.py, p.x, p.y, l.x1, l.y1, l.x2, l.y2);
+              if (hit) {
+                const spd = Math.hypot(p.vx, p.vy);
+                const strength = Math.max(0.35, Math.min(1, spd / 260));
+                const info = PLANET_KINDS[p.kind];
+                l.lastPluck = state.elapsed; l.amp = Math.min(20, 8.5 + strength * 12);
+                l.phase = 0; l.pluckT = hit.u; l.flash = 1.0; l.color = info.color;
+                p.glow = 1.0;
+                const { freq, midi } = l.fixedMidi !== undefined
+                  ? { freq: midiToFreq(l.fixedMidi), midi: l.fixedMidi }
+                  : freqForLength(state.scale, normalizedLength(Math.hypot(l.x2 - l.x1, l.y2 - l.y1)), info.octave);
+                audio.pluck(freq, p.kind, strength, (hit.x / Math.max(1, state.w)) * 2 - 1);
+                flashNoteBadge(midiToLabel(midi), info.color);
+                spawnSparks(hit.x, hit.y, info.color, 12);
+                spawnRipple(hit.x, hit.y, info.color, 46);
+                break;
+              }
+            }
+          }
+        }
+        for (const p of state.planets) {
+          p.trail.push({ x: p.x, y: p.y });
+          const maxLen = PLANET_KINDS[p.kind].trail;
+          if (p.trail.length > maxLen) p.trail.splice(0, p.trail.length - maxLen);
+          p.glow = Math.max(0, p.glow - rawDt * 2.4);
+        }
+      }
+
+      render(now / 1000);
+      requestAnimationFrame(loop);
+    }
+
+    function render(t) {
+      const w = state.w, h = state.h;
+      const sc = SCALES[state.scale];
+      const [ar, ag, ab] = sc.rgb;
+
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.46, 15, w * 0.5, h * 0.46, Math.max(w, h) * 0.85);
+      bg.addColorStop(0, '#0c1026'); bg.addColorStop(0.55, '#060814'); bg.addColorStop(1, '#02030a');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      const neb = ctx.createRadialGradient(w * 0.5, h * 0.46, 10, w * 0.5, h * 0.46, Math.min(w, h) * 0.65);
+      neb.addColorStop(0, `rgba(${ar},${ag},${ab},0.16)`);
+      neb.addColorStop(0.5, `rgba(${ar},${ag},${ab},0.04)`);
+      neb.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = neb; ctx.fillRect(0, 0, w, h);
+
+      for (const s of state.bgStars) {
+        const tw = 0.55 + 0.45 * Math.sin(t * s.speed + s.offset);
+        ctx.fillStyle = `rgba(255,255,255,${(s.opacity * tw).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(s.nx * w, s.ny * h, s.size * 0.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (state.preset === 'guijiSong' && state.stars[0]) {
+        const sun = state.stars[0];
+        ctx.save();
+        ctx.setLineDash([4, 6]); ctx.lineWidth = 1.1;
+        ctx.strokeStyle = `rgba(${ar},${ag},${ab},0.28)`;
+        ctx.beginPath(); ctx.arc(sun.x, sun.y, state.songInnerR, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(${ar},${ag},${ab},0.14)`;
+        ctx.beginPath(); ctx.arc(sun.x, sun.y, state.songOuterR, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const rp of state.ripples) {
+        ctx.strokeStyle = rp.color; ctx.globalAlpha = Math.max(0, rp.opacity * 0.65); ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      for (const l of state.strings) {
+        const dx = l.x2 - l.x1, dy = l.y2 - l.y1, len = Math.max(1, Math.hypot(dx, dy));
+        const disp = Math.sin(l.phase) * l.amp;
+        const cx = l.x1 + dx * l.pluckT + (-dy / len) * disp;
+        const cy = l.y1 + dy * l.pluckT + (dx / len) * disp;
+        const col = l.flash > 0.05 ? l.color : (l.isAcc ? '#ff9e57' : sc.accent);
+        ctx.save();
+        ctx.strokeStyle = col; ctx.globalAlpha = (l.isAcc ? 0.14 : 0.24) + l.flash * 0.62;
+        ctx.lineWidth = (l.isAcc ? 4.5 : 6.5) + l.flash * 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.quadraticCurveTo(cx, cy, l.x2, l.y2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = (l.isAcc ? 0.35 : 0.62) + l.flash * 0.38;
+        ctx.lineWidth = (l.isAcc ? 1.1 : 1.5) + l.flash * 1.4; ctx.stroke();
+        for (const [px, py] of [[l.x1, l.y1], [l.x2, l.y2]]) {
+          ctx.fillStyle = col; ctx.globalAlpha = 0.45 + l.flash * 0.4;
+          ctx.beginPath(); ctx.arc(px, py, (l.isAcc ? 2.2 : 3.0) + l.flash * 1.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.9;
+          ctx.beginPath(); ctx.arc(px, py, l.isAcc ? 1.1 : 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      for (const s of state.stars) {
+        const pulse = 1 + 0.08 * Math.sin(s.pulse), haloR = s.radius * 3.5 * pulse;
+        const corona = ctx.createRadialGradient(s.x, s.y, s.radius * 0.3, s.x, s.y, haloR);
+        corona.addColorStop(0, 'rgba(255,232,162,0.52)'); corona.addColorStop(0.45, 'rgba(255,164,72,0.18)'); corona.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = corona; ctx.beginPath(); ctx.arc(s.x, s.y, haloR, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,224,166,0.22)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.radius * 1.65 * pulse, 0, Math.PI * 2); ctx.stroke();
+        const core = ctx.createRadialGradient(s.x, s.y, 1, s.x, s.y, s.radius);
+        core.addColorStop(0, '#ffffff'); core.addColorStop(0.55, '#ffeab0'); core.addColorStop(1, '#ffad52');
+        ctx.fillStyle = core; ctx.beginPath(); ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const allPlanets = [...state.planets];
+      if (state.songChordPlanet) allPlanets.push(state.songChordPlanet);
+      if (state.songMelodyPlanet) allPlanets.push(state.songMelodyPlanet);
+      for (const p of allPlanets) {
+        const info = PLANET_KINDS[p.kind];
+        const [r, g, b] = info.rgb;
+        if (p.trail.length >= 2) {
+          ctx.lineCap = 'round';
+          for (let i = 1; i < p.trail.length; i++) {
+            const prog = i / p.trail.length;
+            ctx.strokeStyle = `rgba(${r},${g},${b},${(prog * 0.58).toFixed(3)})`;
+            ctx.lineWidth = Math.max(1, info.radius * 0.72 * prog);
+            ctx.beginPath(); ctx.moveTo(p.trail[i - 1].x, p.trail[i - 1].y); ctx.lineTo(p.trail[i].x, p.trail[i].y); ctx.stroke();
+          }
+        }
+        const auraR = info.radius * 2.5 * (1 + p.glow * 0.85);
+        const aura = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, auraR);
+        aura.addColorStop(0, `rgba(${r},${g},${b},${(0.55 + p.glow * 0.35).toFixed(3)})`);
+        aura.addColorStop(0.5, `rgba(${r},${g},${b},0.10)`); aura.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(p.x, p.y, auraR, 0, Math.PI * 2); ctx.fill();
+        const body = ctx.createRadialGradient(p.x - info.radius * 0.25, p.y - info.radius * 0.25, 1, p.x, p.y, info.radius);
+        body.addColorStop(0, '#ffffff'); body.addColorStop(1, info.color);
+        ctx.fillStyle = body; ctx.beginPath(); ctx.arc(p.x, p.y, info.radius, 0, Math.PI * 2); ctx.fill();
+      }
+
+      for (const sp of state.sparks) {
+        ctx.fillStyle = sp.color; ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.size * 0.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (state.dragStart && state.dragCurrent) {
+        if (state.tool === 'launchPlanet') {
+          const info = PLANET_KINDS[state.planetKind];
+          if (state.previewOrbit.length >= 2) {
+            ctx.save(); ctx.strokeStyle = info.color; ctx.globalAlpha = 0.68; ctx.lineWidth = 2; ctx.setLineDash([5, 6]);
+            ctx.beginPath(); ctx.moveTo(state.previewOrbit[0].x, state.previewOrbit[0].y);
+            for (let i = 1; i < state.previewOrbit.length; i++) ctx.lineTo(state.previewOrbit[i].x, state.previewOrbit[i].y);
+            ctx.stroke(); ctx.restore();
+          }
+          ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
+          ctx.beginPath(); ctx.moveTo(state.dragStart.x, state.dragStart.y); ctx.lineTo(state.dragCurrent.x, state.dragCurrent.y); ctx.stroke(); ctx.restore();
+          ctx.fillStyle = info.color; ctx.beginPath(); ctx.arc(state.dragStart.x, state.dragStart.y, info.radius, 0, Math.PI * 2); ctx.fill();
+        } else if (state.tool === 'drawString') {
+          ctx.save(); ctx.strokeStyle = sc.accent; ctx.lineWidth = 2.4; ctx.setLineDash([6, 5]);
+          ctx.beginPath(); ctx.moveTo(state.dragStart.x, state.dragStart.y); ctx.lineTo(state.dragCurrent.x, state.dragCurrent.y); ctx.stroke(); ctx.restore();
+          for (const pt of [state.dragStart, state.dragCurrent]) {
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          ctx.save(); ctx.strokeStyle = 'rgba(255,217,115,0.85)'; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.arc(state.dragStart.x, state.dragStart.y, 24, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. Touch / Pointer Events, Tilt Gyroscope & UI Controls
+    // =========================================================================
+    const startOverlay = document.getElementById('startOverlay');
+    function unlockAndStart() {
+      audio.unlock();
+      if (!startOverlay.classList.contains('hidden')) {
+        startOverlay.style.opacity = '0';
+        setTimeout(() => startOverlay.classList.add('hidden'), 280);
+        if (state.preset === 'guijiSong') selectSongSection(0);
+      }
+    }
+    startOverlay.addEventListener('click', unlockAndStart);
+    startOverlay.addEventListener('touchend', (e) => { e.preventDefault(); unlockAndStart(); }, { passive: false });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      audio.unlock();
+      canvas.setPointerCapture(e.pointerId);
+      const pt = { x: e.clientX, y: e.clientY };
+      state.dragStart = pt; state.dragCurrent = pt;
+      if (state.tool === 'launchPlanet') state.previewOrbit = predictOrbit(pt, autoCircularVelocity(pt));
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.dragStart) return;
+      const pt = { x: e.clientX, y: e.clientY };
+      state.dragCurrent = pt;
+      if (state.tool === 'launchPlanet') {
+        const dist = Math.hypot(pt.x - state.dragStart.x, pt.y - state.dragStart.y);
+        state.previewOrbit = predictOrbit(state.dragStart, dist < 14 ? autoCircularVelocity(state.dragStart) : launchVelocity(state.dragStart, pt));
+      }
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!state.dragStart) return;
+      const start = state.dragStart, end = { x: e.clientX, y: e.clientY };
+      state.dragStart = null; state.dragCurrent = null; state.previewOrbit = [];
+      const dist = Math.hypot(end.x - start.x, end.y - start.y);
+
+      if (state.tool === 'launchPlanet') {
+        const vel = dist < 14 ? autoCircularVelocity(start) : launchVelocity(start, end);
+        if (state.planets.length >= 28) state.planets.shift();
+        state.planets.push({ x: start.x, y: start.y, px: start.x, py: start.y, vx: vel.vx, vy: vel.vy, kind: state.planetKind, trail: [], glow: 1.0 });
+        const col = PLANET_KINDS[state.planetKind].color;
+        spawnRipple(start.x, start.y, col, 42); spawnSparks(start.x, start.y, col, 10);
+      } else if (state.tool === 'drawString') {
+        if (dist >= 22) {
+          state.strings.push({
+            x1: start.x, y1: start.y, x2: end.x, y2: end.y,
+            amp: 10, phase: 0, pluckT: 0.5, flash: 0.85, lastPluck: state.elapsed, color: SCALES[state.scale].accent
+          });
+          const { freq, midi } = freqForLength(state.scale, normalizedLength(dist));
+          audio.pluck(freq, state.planetKind, 0.72, ((start.x + end.x) * 0.5 / Math.max(1, state.w)) * 2 - 1);
+          flashNoteBadge(midiToLabel(midi), SCALES[state.scale].accent);
+        }
+      } else {
+        const idx = state.stars.findIndex(s => Math.hypot(s.x - start.x, s.y - start.y) < 34);
+        if (idx >= 0) { if (state.stars.length > 1) state.stars.splice(idx, 1); }
+        else {
+          if (state.stars.length >= 4) state.stars.shift();
+          state.stars.push({ x: start.x, y: start.y, mass: 11.0, radius: 18, pulse: 0 });
+          spawnRipple(start.x, start.y, '#ffd973', 64);
+        }
+      }
+    });
+    canvas.addEventListener('pointercancel', () => { state.dragStart = null; state.dragCurrent = null; state.previewOrbit = []; });
+
+    const TOOL_HINTS = {
+      launchPlanet: '轻点星空自动入轨 · 拖拽弹射星球',
+      drawString: '在星空拖动拉出星弦 · 弦越短音越高',
+      placeAttractor: '点击空白放新恒星 · 点击已有恒星移除'
+    };
+
+    function refreshSectionUI() {
+      document.querySelectorAll('.section-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.section, 10) === state.songSectionIndex);
+      });
+    }
+
+    document.querySelectorAll('.section-btn').forEach(btn => {
+      btn.addEventListener('click', () => { unlockAndStart(); selectSongSection(parseInt(btn.dataset.section, 10)); });
+    });
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        audio.unlock();
+        state.tool = btn.dataset.tool;
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('timbreRow').style.display = state.tool === 'launchPlanet' ? 'flex' : 'none';
+        document.getElementById('hintPill').textContent = TOOL_HINTS[state.tool];
+      });
+    });
+
+    document.querySelectorAll('.timbre-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        audio.unlock();
+        state.planetKind = btn.dataset.kind;
+        document.querySelectorAll('.timbre-btn').forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.style.borderColor = active ? PLANET_KINDS[b.dataset.kind].color : 'rgba(255,255,255,0.14)';
+        });
+      });
+    });
+
+    document.getElementById('presetSelect').addEventListener('change', (e) => { unlockAndStart(); loadPreset(e.target.value); });
+    document.getElementById('scaleSelect').addEventListener('change', (e) => { audio.unlock(); state.scale = e.target.value; });
+
+    document.getElementById('muteBtn').addEventListener('click', (e) => {
+      unlockAndStart();
+      audio.isMuted = !audio.isMuted;
+      e.currentTarget.textContent = audio.isMuted ? '🔇' : '🔊';
+    });
+
+    // Real iPhone Gyroscope / DeviceOrientation Tilt Gravity
+    const tiltBtn = document.getElementById('tiltBtn');
+    function onDeviceOrientation(ev) {
+      if (ev.gamma == null || ev.beta == null) return;
+      state.tiltX = Math.max(-1, Math.min(1, ev.gamma / 35));
+      state.tiltY = Math.max(-1, Math.min(1, (ev.beta - 35) / 35));
+    }
+    tiltBtn.addEventListener('click', async () => {
+      audio.unlock();
+      if (!state.tiltEnabled) {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (res !== 'granted') return;
+          } catch (_) { return; }
+        }
+        window.addEventListener('deviceorientation', onDeviceOrientation);
+        state.tiltEnabled = true;
+        tiltBtn.classList.add('active');
+      } else {
+        window.removeEventListener('deviceorientation', onDeviceOrientation);
+        state.tiltEnabled = false; state.tiltX = 0; state.tiltY = 0;
+        tiltBtn.classList.remove('active');
+      }
+    });
+
+    document.getElementById('speedBtn').addEventListener('click', (e) => {
+      audio.unlock();
+      if (state.timeScale < 0.85) state.timeScale = 1.0;
+      else if (state.timeScale < 1.2) state.timeScale = 1.35;
+      else state.timeScale = 0.75;
+      e.currentTarget.textContent = `${state.timeScale.toFixed(2).replace(/0$/, '')}x`;
+    });
+
+    document.getElementById('pauseBtn').addEventListener('click', (e) => {
+      unlockAndStart();
+      state.isPaused = !state.isPaused;
+      e.currentTarget.textContent = state.isPaused ? '▶' : '⏸';
+    });
+
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      audio.unlock();
+      if (state.tool === 'launchPlanet' && state.planets.length) state.planets.pop();
+      else if (state.tool === 'drawString') {
+        for (let i = state.strings.length - 1; i >= 0; i--) {
+          if (state.strings[i].songBeat === undefined) { state.strings.splice(i, 1); break; }
+        }
+      } else if (state.tool === 'placeAttractor' && state.stars.length > 1) state.stars.pop();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      audio.unlock();
+      state.planets = [];
+      state.strings = state.strings.filter(l => l.songBeat !== undefined);
+      state.sparks = []; state.ripples = [];
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    loadPreset('guijiSong');
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
