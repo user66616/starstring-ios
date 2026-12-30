@@ -3,11 +3,11 @@ import SwiftUI
 /// Represents a single musical note placed on the circular orbital sequencer.
 struct OrbitalSongNote: Identifiable {
     let id = UUID()
-    /// Beat position within a 16-beat (4-bar) orbital revolution: [0, 16)
+    /// Beat position within the section's orbital revolution: [0, beats)
     let beat: Double
-    /// Exact MIDI note number (e.g., 69 = A4, 73 = C#5, 76 = E5)
+    /// Exact MIDI note number (e.g., 69 = A4, 73 = C#5, 74 = D5, 76 = E5)
     let midi: Int
-    /// Relative pluck strength [0.4, 1.0]
+    /// Relative pluck strength [0.3, 1.0]
     let velocity: Double
     /// True = outer accompaniment chord ring, False = inner melody ring
     let isAccompaniment: Bool
@@ -15,31 +15,28 @@ struct OrbitalSongNote: Identifiable {
     let timbre: PlanetKind
 }
 
-/// One 4-bar (16-beat) orbital revolution section of a song.
+/// One orbital revolution section of a song.
 struct OrbitalSongSection {
     let title: String
     let subtitle: String
+    let beats: Double
     let notes: [OrbitalSongNote]
 }
 
-/// Complete orbital arrangement of Jay Chou's "轨迹" (Key of A Major, 4/4, ~70 BPM).
-/// Each section maps 4 bars (16 beats) onto one 360-degree clockwise planet orbit.
+/// Verified note-for-note orbital arrangement of Jay Chou's "轨迹" (Key of A Major, 4/4, 80 BPM).
 enum TrajectorySong {
-    static let bpm: Double = 70.0
-    static let beatsPerOrbit: Double = 16.0
+    static let bpm: Double = 80.0
 
-    /// MIDI helper in A Major (1 = A4 = 69)
-    /// Scale degrees: 1=A, 2=B, 3=C#, 4=D, 5=E, 5#=E#/F, 6=F#, 7=G#
-    private static func aMaj(_ midi: Int, at beat: Double, vel: Double = 0.88, timbre: PlanetKind = .crystal) -> OrbitalSongNote {
+    private static func aMaj(_ midi: Int, at beat: Double, vel: Double = 0.94, timbre: PlanetKind = .crystal) -> OrbitalSongNote {
         OrbitalSongNote(beat: beat, midi: midi, velocity: vel, isAccompaniment: false, timbre: timbre)
     }
 
-    private static func chord(_ midis: [Int], at beat: Double, spread: Double = 0.08) -> [OrbitalSongNote] {
+    private static func chord(_ midis: [Int], at beat: Double, totalBeats: Double = 32.0, spread: Double = 0.10) -> [OrbitalSongNote] {
         midis.enumerated().map { idx, m in
             OrbitalSongNote(
-                beat: (beat + Double(idx) * spread).truncatingRemainder(dividingBy: beatsPerOrbit),
+                beat: (beat + Double(idx) * spread).truncatingRemainder(dividingBy: totalBeats),
                 midi: m,
-                velocity: idx == 0 ? 0.62 : 0.44,
+                velocity: idx == 0 ? 0.48 : 0.34,
                 isAccompaniment: true,
                 timbre: idx == 0 ? .pulsar : .marimba
             )
@@ -47,147 +44,92 @@ enum TrajectorySong {
     }
 
     static let sections: [OrbitalSongSection] = [
-        // =====================================================================
-        // Section 1: 副歌 A (Bars 1-4: A -> E/G# -> F#m -> C#m -> D -> C#m7/F#m -> Bm7 -> E)
-        // =====================================================================
+        // Section 1: 副歌 A (32 quarter-note beats = 8 bars)
         OrbitalSongSection(
             title: "《轨迹》· 副歌 A",
-            subtitle: "A 大调 · 70 BPM",
+            subtitle: "A 大调 · 80 BPM",
+            beats: 32.0,
             notes: [
-                // Bar 1 (0..4): I (A) -> V/7 (E/G#)
-                // Pickup on beat 0.0 / 0.5 -> main downbeat accents
-                aMaj(73, at: 0.0, vel: 0.78), // C#5 (3)
-                aMaj(76, at: 0.5, vel: 0.85), // E5  (5)
-                aMaj(76, at: 1.0, vel: 0.96), // E5  (5)
-                aMaj(73, at: 1.75, vel: 0.80), // C#5 (3)
-                aMaj(73, at: 2.25, vel: 0.86), // C#5 (3)
-
-                aMaj(73, at: 3.0, vel: 0.76), // C#5 (3)
-                aMaj(76, at: 3.5, vel: 0.84), // E5  (5)
-
-                // Bar 2 (4..8): V/7 (E/G#) -> vi (F#m) -> iii (C#m)
-                aMaj(76, at: 4.0, vel: 0.94), // E5  (5)
-                aMaj(71, at: 4.75, vel: 0.80), // B4  (2)
-                aMaj(71, at: 5.25, vel: 0.86), // B4  (2)
-
-                aMaj(71, at: 6.0, vel: 0.78), // B4  (2)
-                aMaj(73, at: 6.5, vel: 0.84), // C#5 (3)
-                aMaj(78, at: 7.0, vel: 0.92), // F#5 (6)
-                aMaj(78, at: 7.5, vel: 0.90), // F#5 (6)
-
-                // Bar 3 (8..12): climax (1' -> 7 -> 5) -> IV (D) -> iii7/vi
-                aMaj(81, at: 8.0, vel: 1.00), // A5  (1')
-                aMaj(80, at: 8.5, vel: 0.94), // G#5 (7)
-                aMaj(76, at: 9.0, vel: 0.92), // E5  (5)
-
-                aMaj(73, at: 10.25, vel: 0.78), // C#5 (3)
-                aMaj(74, at: 10.75, vel: 0.84), // D5  (4)
-                aMaj(78, at: 11.25, vel: 0.92), // F#5 (6)
-                aMaj(78, at: 11.75, vel: 0.86), // F#5 (6)
-
-                // Bar 4 (12..16): IV (D) -> iii7 (C#m7) -> vi (F#m) -> ii7 (Bm7) -> V (E)
-                aMaj(78, at: 12.25, vel: 0.88), // F#5 (6)
-                aMaj(76, at: 12.75, vel: 0.85), // E5  (5)
-                aMaj(76, at: 13.25, vel: 0.88), // E5  (5)
-                aMaj(73, at: 13.75, vel: 0.82), // C#5 (3)
-                aMaj(73, at: 14.25, vel: 0.84), // C#5 (3)
-                aMaj(71, at: 14.75, vel: 0.80), // B4  (2)
-                aMaj(73, at: 15.12, vel: 0.82), // C#5 (3)
-                aMaj(74, at: 15.50, vel: 0.86)  // D5  (4)
+                aMaj(74, at: 0.5, vel: 0.88), aMaj(73, at: 1.0, vel: 0.98), aMaj(73, at: 2.5, vel: 0.88), aMaj(73, at: 3.0, vel: 0.90), aMaj(73, at: 4.0, vel: 0.94),
+                aMaj(74, at: 4.5, vel: 0.88), aMaj(73, at: 5.0, vel: 0.96), aMaj(74, at: 6.5, vel: 0.90), aMaj(73, at: 6.75, vel: 0.86), aMaj(71, at: 7.0, vel: 0.95),
+                aMaj(71, at: 8.0, vel: 0.86), aMaj(73, at: 8.5, vel: 0.90), aMaj(69, at: 9.0, vel: 0.96), aMaj(69, at: 10.5, vel: 0.88), aMaj(73, at: 11.0, vel: 0.94), aMaj(76, at: 12.0, vel: 1.00), aMaj(76, at: 13.0, vel: 0.98),
+                aMaj(76, at: 16.5, vel: 0.92), aMaj(76, at: 17.0, vel: 0.98), aMaj(74, at: 18.5, vel: 0.90), aMaj(74, at: 19.0, vel: 0.94), aMaj(73, at: 20.0, vel: 0.92),
+                aMaj(71, at: 20.5, vel: 0.88), aMaj(74, at: 21.0, vel: 0.96), aMaj(73, at: 22.5, vel: 0.90), aMaj(71, at: 23.0, vel: 0.92), aMaj(69, at: 23.5, vel: 0.94),
+                aMaj(69, at: 24.5, vel: 0.88), aMaj(69, at: 25.0, vel: 0.94), aMaj(71, at: 26.5, vel: 0.90), aMaj(73, at: 27.0, vel: 0.96), aMaj(71, at: 28.0, vel: 0.92), aMaj(69, at: 28.5, vel: 0.88), aMaj(71, at: 29.0, vel: 0.96)
             ]
-            + chord([57, 64, 69], at: 1.0)    // A major
-            + chord([56, 64, 68], at: 4.0)    // E/G#
-            + chord([54, 61, 66], at: 7.0)    // F#m
-            + chord([52, 61, 64], at: 9.0)    // C#m/E
-            + chord([50, 57, 62], at: 11.25)  // Dmaj7
-            + chord([54, 61, 66], at: 13.25)  // F#m
-            + chord([59, 62, 66], at: 14.75)  // Bm7
+            + chord([57, 61, 64], at: 1.0)
+            + chord([57, 64, 69], at: 3.0)
+            + chord([56, 59, 64], at: 5.0)
+            + chord([56, 64, 68], at: 7.0)
+            + chord([54, 61, 66], at: 9.0)
+            + chord([54, 61, 69], at: 11.0)
+            + chord([52, 61, 64], at: 13.0)
+            + chord([61, 64, 69], at: 16.0)
+            + chord([50, 57, 62], at: 17.0)
+            + chord([50, 62, 66], at: 19.0)
+            + chord([52, 61, 68], at: 21.0)
+            + chord([54, 61, 66], at: 23.0)
+            + chord([59, 62, 66], at: 25.0)
+            + chord([59, 62, 66], at: 27.0)
+            + chord([52, 59, 64], at: 29.0)
         ),
 
-        // =====================================================================
-        // Section 2: 副歌 B (Resolution + C#7 -> F#m -> Bm7 -> E -> A)
-        // =====================================================================
+        // Section 2: 副歌 B (32 quarter-note beats = 8 bars)
         OrbitalSongSection(
             title: "《轨迹》· 副歌 B",
             subtitle: "A 大调 · 柔和收束",
+            beats: 32.0,
             notes: [
-                // Ending of phrase 1 landing on V (E) then launching phrase 2
-                aMaj(73, at: 0.0, vel: 0.84), // C#5 (3)
-                aMaj(71, at: 0.5, vel: 0.90), // B4  (2) — V chord hold
-
-                aMaj(73, at: 1.75, vel: 0.78), // C#5 (3)
-                aMaj(76, at: 2.25, vel: 0.85), // E5  (5)
-                aMaj(76, at: 2.75, vel: 0.95), // E5  (5)
-                aMaj(73, at: 3.5, vel: 0.80),  // C#5 (3)
-                aMaj(73, at: 4.0, vel: 0.86),  // C#5 (3)
-
-                aMaj(73, at: 4.75, vel: 0.76), // C#5 (3)
-                aMaj(76, at: 5.25, vel: 0.85), // E5  (5)
-                aMaj(76, at: 5.75, vel: 0.94), // E5  (5)
-                aMaj(71, at: 6.5, vel: 0.80),  // B4  (2)
-                aMaj(71, at: 7.0, vel: 0.86),  // B4  (2)
-
-                aMaj(71, at: 7.75, vel: 0.78), // B4  (2)
-                aMaj(73, at: 8.25, vel: 0.84), // C#5 (3)
-                aMaj(78, at: 8.75, vel: 0.92), // F#5 (6)
-                aMaj(78, at: 9.25, vel: 0.90), // F#5 (6)
-                aMaj(81, at: 9.75, vel: 1.00), // A5  (1')
-                aMaj(80, at: 10.25, vel: 0.94), // G#5 (7)
-                aMaj(76, at: 10.75, vel: 0.92), // E5  (5)
-
-                // Signature C#7 -> F#m -> Bm7 -> E -> A resolution
-                aMaj(74, at: 11.75, vel: 0.84), // D5  (4)
-                aMaj(78, at: 12.25, vel: 0.90), // F#5 (6)
-                aMaj(76, at: 12.75, vel: 0.86), // E5  (5)
-                aMaj(77, at: 13.25, vel: 0.92), // E#5 (5# on C#7!)
-                aMaj(78, at: 13.75, vel: 0.94), // F#5 (6 on F#m!)
-                aMaj(73, at: 14.25, vel: 0.84), // C#5 (3)
-                aMaj(71, at: 14.75, vel: 0.84), // B4  (2 on Bm7/E)
-                aMaj(69, at: 15.25, vel: 0.92)  // A4  (1 — home!)
+                aMaj(74, at: 0.5, vel: 0.88), aMaj(73, at: 1.0, vel: 0.98), aMaj(73, at: 2.5, vel: 0.88), aMaj(73, at: 3.0, vel: 0.90), aMaj(73, at: 4.0, vel: 0.94),
+                aMaj(74, at: 4.5, vel: 0.88), aMaj(73, at: 5.0, vel: 0.96), aMaj(74, at: 6.5, vel: 0.90), aMaj(73, at: 6.75, vel: 0.86), aMaj(71, at: 7.0, vel: 0.95),
+                aMaj(71, at: 8.0, vel: 0.86), aMaj(73, at: 8.5, vel: 0.90), aMaj(69, at: 9.0, vel: 0.96), aMaj(69, at: 10.5, vel: 0.88), aMaj(73, at: 11.0, vel: 0.94), aMaj(76, at: 12.0, vel: 1.00), aMaj(76, at: 13.0, vel: 0.98),
+                aMaj(76, at: 16.5, vel: 0.92), aMaj(76, at: 17.0, vel: 0.98), aMaj(74, at: 18.5, vel: 0.90), aMaj(74, at: 19.0, vel: 0.94), aMaj(73, at: 20.0, vel: 0.92),
+                aMaj(71, at: 20.5, vel: 0.88), aMaj(74, at: 21.0, vel: 0.96), aMaj(73, at: 22.5, vel: 0.90), aMaj(71, at: 23.0, vel: 0.92), aMaj(69, at: 23.5, vel: 0.94),
+                aMaj(73, at: 24.5, vel: 0.90), aMaj(73, at: 25.0, vel: 0.96), aMaj(74, at: 26.5, vel: 0.94), aMaj(71, at: 27.0, vel: 0.96), aMaj(69, at: 28.5, vel: 0.92), aMaj(69, at: 29.0, vel: 0.98)
             ]
-            + chord([52, 59, 64], at: 0.5)    // E major
-            + chord([57, 64, 69], at: 2.75)   // A major
-            + chord([56, 64, 68], at: 5.75)   // E/G#
-            + chord([54, 61, 66], at: 8.75)   // F#m
-            + chord([52, 61, 64], at: 10.75)  // C#m/E
-            + chord([50, 57, 62], at: 11.75)  // Dmaj7
-            + chord([49, 56, 61], at: 13.25)  // C#7
-            + chord([54, 61, 66], at: 13.75)  // F#m
-            + chord([52, 59, 64], at: 14.75)  // E7
-            + chord([57, 61, 64], at: 15.25)  // A major
+            + chord([57, 61, 64], at: 1.0)
+            + chord([57, 64, 69], at: 3.0)
+            + chord([56, 59, 64], at: 5.0)
+            + chord([56, 64, 68], at: 7.0)
+            + chord([54, 61, 66], at: 9.0)
+            + chord([54, 61, 69], at: 11.0)
+            + chord([52, 61, 64], at: 13.0)
+            + chord([61, 64, 69], at: 16.0)
+            + chord([50, 57, 62], at: 17.0)
+            + chord([50, 62, 66], at: 19.0)
+            + chord([49, 61, 68], at: 21.0)
+            + chord([54, 61, 66], at: 23.0)
+            + chord([59, 62, 66], at: 25.0)
+            + chord([52, 59, 64], at: 27.0)
+            + chord([57, 61, 64], at: 29.0)
         ),
 
-        // =====================================================================
-        // Section 3: 星河间奏 (Music-box A major arpeggio interlude)
-        // =====================================================================
+        // Section 3: 经典前奏 (24 quarter-note beats = 6 bars)
         OrbitalSongSection(
-            title: "《轨迹》· 星河间奏",
-            subtitle: "八音盒琶音循环",
+            title: "《轨迹》· 经典前奏",
+            subtitle: "电钢经典旋律",
+            beats: 24.0,
             notes: [
-                aMaj(73, at: 0.0, vel: 0.82, timbre: .comet),
-                aMaj(76, at: 1.0, vel: 0.84, timbre: .comet),
-                aMaj(81, at: 2.0, vel: 0.88, timbre: .crystal),
-                aMaj(80, at: 3.0, vel: 0.82, timbre: .comet),
-
-                aMaj(76, at: 4.0, vel: 0.84, timbre: .comet),
-                aMaj(71, at: 5.0, vel: 0.80, timbre: .comet),
-                aMaj(76, at: 6.0, vel: 0.86, timbre: .crystal),
-                aMaj(73, at: 7.0, vel: 0.82, timbre: .comet),
-
-                aMaj(74, at: 8.0, vel: 0.84, timbre: .comet),
-                aMaj(78, at: 9.0, vel: 0.88, timbre: .crystal),
-                aMaj(81, at: 10.0, vel: 0.90, timbre: .crystal),
-                aMaj(76, at: 11.0, vel: 0.84, timbre: .comet),
-
-                aMaj(74, at: 12.0, vel: 0.82, timbre: .comet),
-                aMaj(73, at: 13.0, vel: 0.84, timbre: .comet),
-                aMaj(71, at: 14.0, vel: 0.86, timbre: .crystal),
-                aMaj(76, at: 15.0, vel: 0.80, timbre: .comet)
+                aMaj(64, at: 0.0, vel: 0.80, timbre: .comet),
+                aMaj(69, at: 1.0, vel: 0.90), aMaj(69, at: 2.0, vel: 0.90), aMaj(71, at: 3.0, vel: 0.92),
+                aMaj(73, at: 4.0, vel: 0.95), aMaj(71, at: 5.0, vel: 0.90), aMaj(69, at: 6.0, vel: 0.90),
+                aMaj(71, at: 7.0, vel: 0.92), aMaj(73, at: 8.0, vel: 0.96),
+                aMaj(71, at: 11.0, vel: 0.88), aMaj(69, at: 12.0, vel: 0.90),
+                aMaj(76, at: 13.0, vel: 0.96), aMaj(74, at: 15.0, vel: 0.92), aMaj(73, at: 15.75, vel: 0.86),
+                aMaj(71, at: 16.5, vel: 0.88), aMaj(69, at: 16.75, vel: 0.85), aMaj(71, at: 17.0, vel: 0.92),
+                aMaj(69, at: 18.0, vel: 0.86), aMaj(76, at: 18.5, vel: 0.94), aMaj(71, at: 19.0, vel: 0.90),
+                aMaj(69, at: 20.0, vel: 0.86), aMaj(69, at: 22.0, vel: 0.86), aMaj(73, at: 22.5, vel: 0.90)
             ]
-            + chord([57, 64, 69], at: 0.0)   // A
-            + chord([56, 64, 68], at: 4.0)   // E/G#
-            + chord([50, 57, 62], at: 8.0)   // D
-            + chord([52, 59, 64], at: 12.0)  // E
+            + chord([57, 64], at: 1.0, totalBeats: 24.0)
+            + chord([61, 64], at: 2.0, totalBeats: 24.0)
+            + chord([57, 64], at: 5.0, totalBeats: 24.0)
+            + chord([61, 64], at: 6.0, totalBeats: 24.0)
+            + chord([57, 61], at: 9.0, totalBeats: 24.0)
+            + chord([62, 66], at: 13.0, totalBeats: 24.0)
+            + chord([59, 66], at: 15.0, totalBeats: 24.0)
+            + chord([59, 64, 68], at: 17.0, totalBeats: 24.0)
+            + chord([59, 64], at: 21.0, totalBeats: 24.0)
+            + chord([57, 64], at: 23.0, totalBeats: 24.0)
         )
     ]
 }

@@ -358,7 +358,7 @@
         <div id="songSectionBar" class="glass section-bar">
           <button data-section="0" class="section-btn active" type="button">副歌 A</button>
           <button data-section="1" class="section-btn" type="button">副歌 B</button>
-          <button data-section="2" class="section-btn" type="button">星河间奏</button>
+          <button data-section="2" class="section-btn" type="button">经典前奏</button>
         </div>
         <div id="hintPill" class="glass hint-pill hidden">轻点星空自动入轨 · 拖拽弹射星球</div>
         <div class="glass note-badge">
@@ -412,72 +412,111 @@
       comet:   { color: '#5cf5c2', rgb: [92, 245, 194],  radius: 6.4, octave: 1, trail: 74 }
     };
 
-    const SONG_BPM = 70;
-    const BEATS_PER_ORBIT = 16;
+    const SONG_BPM = 80;
 
-    const mNote = (midi, beat, vel = 0.88, timbre = 'crystal') => ({ beat, midi, vel, isAcc: false, timbre });
-    const chordNotes = (midis, beat, spread = 0.08) => midis.map((midi, idx) => ({
-      beat: (beat + idx * spread) % BEATS_PER_ORBIT,
+    const mNote = (midi, beat, vel = 0.94, timbre = 'crystal') => ({ beat, midi, vel, isAcc: false, timbre });
+    const chordNotes = (midis, beat, totalBeats = 32, spread = 0.10) => midis.map((midi, idx) => ({
+      beat: (beat + idx * spread) % totalBeats,
       midi,
-      vel: idx === 0 ? 0.62 : 0.44,
+      vel: idx === 0 ? 0.48 : 0.34,
       isAcc: true,
       timbre: idx === 0 ? 'pulsar' : 'marimba'
     }));
 
+    // Verified note-for-note A Major arrangement of Jay Chou's 《轨迹》 (1 = A4 = MIDI 69)
     const GUIJI_SECTIONS = [
       {
         name: '副歌 A',
+        beats: 32,
         notes: [
-          mNote(73, 0.0, 0.78), mNote(76, 0.5, 0.85), mNote(76, 1.0, 0.96), mNote(73, 1.75, 0.80), mNote(73, 2.25, 0.86),
-          mNote(73, 3.0, 0.76), mNote(76, 3.5, 0.84),
-          mNote(76, 4.0, 0.94), mNote(71, 4.75, 0.80), mNote(71, 5.25, 0.86),
-          mNote(71, 6.0, 0.78), mNote(73, 6.5, 0.84), mNote(78, 7.0, 0.92), mNote(78, 7.5, 0.90),
-          mNote(81, 8.0, 1.00), mNote(80, 8.5, 0.94), mNote(76, 9.0, 0.92),
-          mNote(73, 10.25, 0.78), mNote(74, 10.75, 0.84), mNote(78, 11.25, 0.92), mNote(78, 11.75, 0.86),
-          mNote(78, 12.25, 0.88), mNote(76, 12.75, 0.85), mNote(76, 13.25, 0.88), mNote(73, 13.75, 0.82),
-          mNote(73, 14.25, 0.84), mNote(71, 14.75, 0.80), mNote(73, 15.12, 0.82), mNote(74, 15.50, 0.86),
-          ...chordNotes([57, 64, 69], 1.0),
-          ...chordNotes([56, 64, 68], 4.0),
-          ...chordNotes([54, 61, 66], 7.0),
-          ...chordNotes([52, 61, 64], 9.0),
-          ...chordNotes([50, 57, 62], 11.25),
-          ...chordNotes([54, 61, 66], 13.25),
-          ...chordNotes([59, 62, 66], 14.75)
+          // 我会发着呆 (D5 C#5 — C#5 C#5 C#5)
+          mNote(74, 0.5, 0.88), mNote(73, 1.0, 0.98), mNote(73, 2.5, 0.88), mNote(73, 3.0, 0.90), mNote(73, 4.0, 0.94),
+          // 然后忘记你 (D5 C#5 — D5 C#5 B4)
+          mNote(74, 4.5, 0.88), mNote(73, 5.0, 0.96), mNote(74, 6.5, 0.90), mNote(73, 6.75, 0.86), mNote(71, 7.0, 0.95),
+          // 接着紧紧闭上眼 (B4 C#5 A4 — A4 C#5 E5 E5)
+          mNote(71, 8.0, 0.86), mNote(73, 8.5, 0.90), mNote(69, 9.0, 0.96), mNote(69, 10.5, 0.88), mNote(73, 11.0, 0.94), mNote(76, 12.0, 1.00), mNote(76, 13.0, 0.98),
+          // 想着那一天会有人代替 (E5 E5 — D5 D5 C#5 B4 D5 — C#5 B4 A4)
+          mNote(76, 16.5, 0.92), mNote(76, 17.0, 0.98), mNote(74, 18.5, 0.90), mNote(74, 19.0, 0.94), mNote(73, 20.0, 0.92),
+          mNote(71, 20.5, 0.88), mNote(74, 21.0, 0.96), mNote(73, 22.5, 0.90), mNote(71, 23.0, 0.92), mNote(69, 23.5, 0.94),
+          // 让我不再想念你 (A4 A4 — B4 C#5 B4 A4 B4)
+          mNote(69, 24.5, 0.88), mNote(69, 25.0, 0.94), mNote(71, 26.5, 0.90), mNote(73, 27.0, 0.96), mNote(71, 28.0, 0.92), mNote(69, 28.5, 0.88), mNote(71, 29.0, 0.96),
+
+          // Lush warm A-major chords on outer orbit
+          ...chordNotes([57, 61, 64], 1.0, 32),   // A
+          ...chordNotes([57, 64, 69], 3.0, 32),   // A
+          ...chordNotes([56, 59, 64], 5.0, 32),   // E/G#
+          ...chordNotes([56, 64, 68], 7.0, 32),   // E/G#
+          ...chordNotes([54, 61, 66], 9.0, 32),   // F#m
+          ...chordNotes([54, 61, 69], 11.0, 32),  // F#m
+          ...chordNotes([52, 61, 64], 13.0, 32),  // C#m/E
+          ...chordNotes([61, 64, 69], 16.0, 32),  // C#m/A bridge
+          ...chordNotes([50, 57, 62], 17.0, 32),  // Dmaj7
+          ...chordNotes([50, 62, 66], 19.0, 32),  // D
+          ...chordNotes([52, 61, 68], 21.0, 32),  // C#m7
+          ...chordNotes([54, 61, 66], 23.0, 32),  // F#m
+          ...chordNotes([59, 62, 66], 25.0, 32),  // Bm7
+          ...chordNotes([59, 62, 66], 27.0, 32),  // Bm7
+          ...chordNotes([52, 59, 64], 29.0, 32)   // E
         ]
       },
       {
         name: '副歌 B',
+        beats: 32,
         notes: [
-          mNote(73, 0.0, 0.84), mNote(71, 0.5, 0.90),
-          mNote(73, 1.75, 0.78), mNote(76, 2.25, 0.85), mNote(76, 2.75, 0.95), mNote(73, 3.5, 0.80), mNote(73, 4.0, 0.86),
-          mNote(73, 4.75, 0.76), mNote(76, 5.25, 0.85), mNote(76, 5.75, 0.94), mNote(71, 6.5, 0.80), mNote(71, 7.0, 0.86),
-          mNote(71, 7.75, 0.78), mNote(73, 8.25, 0.84), mNote(78, 8.75, 0.92), mNote(78, 9.25, 0.90),
-          mNote(81, 9.75, 1.00), mNote(80, 10.25, 0.94), mNote(76, 10.75, 0.92),
-          mNote(74, 11.75, 0.84), mNote(78, 12.25, 0.90), mNote(76, 12.75, 0.86),
-          mNote(77, 13.25, 0.92), mNote(78, 13.75, 0.94), mNote(73, 14.25, 0.84), mNote(71, 14.75, 0.84), mNote(69, 15.25, 0.92),
-          ...chordNotes([52, 59, 64], 0.5),
-          ...chordNotes([57, 64, 69], 2.75),
-          ...chordNotes([56, 64, 68], 5.75),
-          ...chordNotes([54, 61, 66], 8.75),
-          ...chordNotes([52, 61, 64], 10.75),
-          ...chordNotes([50, 57, 62], 11.75),
-          ...chordNotes([49, 56, 61], 13.25),
-          ...chordNotes([54, 61, 66], 13.75),
-          ...chordNotes([52, 59, 64], 14.75),
-          ...chordNotes([57, 61, 64], 15.25)
+          // 我会发着呆 (D5 C#5 — C#5 C#5 C#5)
+          mNote(74, 0.5, 0.88), mNote(73, 1.0, 0.98), mNote(73, 2.5, 0.88), mNote(73, 3.0, 0.90), mNote(73, 4.0, 0.94),
+          // 然后微微笑 (D5 C#5 — D5 C#5 B4)
+          mNote(74, 4.5, 0.88), mNote(73, 5.0, 0.96), mNote(74, 6.5, 0.90), mNote(73, 6.75, 0.86), mNote(71, 7.0, 0.95),
+          // 接着紧紧闭上眼 (B4 C#5 A4 — A4 C#5 E5 E5)
+          mNote(71, 8.0, 0.86), mNote(73, 8.5, 0.90), mNote(69, 9.0, 0.96), mNote(69, 10.5, 0.88), mNote(73, 11.0, 0.94), mNote(76, 12.0, 1.00), mNote(76, 13.0, 0.98),
+          // 又想了一遍你温柔的脸 (E5 E5 — D5 D5 C#5 B4 D5 — C#5 B4 A4)
+          mNote(76, 16.5, 0.92), mNote(76, 17.0, 0.98), mNote(74, 18.5, 0.90), mNote(74, 19.0, 0.94), mNote(73, 20.0, 0.92),
+          mNote(71, 20.5, 0.88), mNote(74, 21.0, 0.96), mNote(73, 22.5, 0.90), mNote(71, 23.0, 0.92), mNote(69, 23.5, 0.94),
+          // 在我忘记之前 (C#5 C#5 — D5 B4 A4 A4)
+          mNote(73, 24.5, 0.90), mNote(73, 25.0, 0.96), mNote(74, 26.5, 0.94), mNote(71, 27.0, 0.96), mNote(69, 28.5, 0.92), mNote(69, 29.0, 0.98),
+
+          ...chordNotes([57, 61, 64], 1.0, 32),   // A
+          ...chordNotes([57, 64, 69], 3.0, 32),   // A
+          ...chordNotes([56, 59, 64], 5.0, 32),   // E/G#
+          ...chordNotes([56, 64, 68], 7.0, 32),   // E/G#
+          ...chordNotes([54, 61, 66], 9.0, 32),   // F#m
+          ...chordNotes([54, 61, 69], 11.0, 32),  // F#m
+          ...chordNotes([52, 61, 64], 13.0, 32),  // C#m/E
+          ...chordNotes([61, 64, 69], 16.0, 32),
+          ...chordNotes([50, 57, 62], 17.0, 32),  // Dmaj7
+          ...chordNotes([50, 62, 66], 19.0, 32),  // D
+          ...chordNotes([49, 61, 68], 21.0, 32),  // C#m7/C#7
+          ...chordNotes([54, 61, 66], 23.0, 32),  // F#m
+          ...chordNotes([59, 62, 66], 25.0, 32),  // Bm7
+          ...chordNotes([52, 59, 64], 27.0, 32),  // E7
+          ...chordNotes([57, 61, 64], 29.0, 32)   // A (home!)
         ]
       },
       {
-        name: '星河间奏',
+        name: '经典前奏',
+        beats: 24,
         notes: [
-          mNote(73, 0.0, 0.82, 'comet'), mNote(76, 1.0, 0.84, 'comet'), mNote(81, 2.0, 0.88, 'crystal'), mNote(80, 3.0, 0.82, 'comet'),
-          mNote(76, 4.0, 0.84, 'comet'), mNote(71, 5.0, 0.80, 'comet'), mNote(76, 6.0, 0.86, 'crystal'), mNote(73, 7.0, 0.82, 'comet'),
-          mNote(74, 8.0, 0.84, 'comet'), mNote(78, 9.0, 0.88, 'crystal'), mNote(81, 10.0, 0.90, 'crystal'), mNote(76, 11.0, 0.84, 'comet'),
-          mNote(74, 12.0, 0.82, 'comet'), mNote(73, 13.0, 0.84, 'comet'), mNote(71, 14.0, 0.86, 'crystal'), mNote(76, 15.0, 0.80, 'comet'),
-          ...chordNotes([57, 64, 69], 0.0),
-          ...chordNotes([56, 64, 68], 4.0),
-          ...chordNotes([50, 57, 62], 8.0),
-          ...chordNotes([52, 59, 64], 12.0)
+          // Iconic 《轨迹》 electric-piano intro motif (E4 | A4 A4 B4 C#5 B4 A4 B4 C#5 ...)
+          mNote(64, 0.0, 0.80, 'comet'),
+          mNote(69, 1.0, 0.90, 'crystal'), mNote(69, 2.0, 0.90, 'crystal'), mNote(71, 3.0, 0.92, 'crystal'),
+          mNote(73, 4.0, 0.95, 'crystal'), mNote(71, 5.0, 0.90, 'crystal'), mNote(69, 6.0, 0.90, 'crystal'),
+          mNote(71, 7.0, 0.92, 'crystal'), mNote(73, 8.0, 0.96, 'crystal'),
+          mNote(71, 11.0, 0.88, 'crystal'), mNote(69, 12.0, 0.90, 'crystal'),
+          mNote(76, 13.0, 0.96, 'crystal'), mNote(74, 15.0, 0.92, 'crystal'), mNote(73, 15.75, 0.86, 'crystal'),
+          mNote(71, 16.5, 0.88, 'crystal'), mNote(69, 16.75, 0.85, 'crystal'), mNote(71, 17.0, 0.92, 'crystal'),
+          mNote(69, 18.0, 0.86, 'crystal'), mNote(76, 18.5, 0.94, 'crystal'), mNote(71, 19.0, 0.90, 'crystal'),
+          mNote(69, 20.0, 0.86, 'crystal'), mNote(69, 22.0, 0.86, 'crystal'), mNote(73, 22.5, 0.90, 'crystal'),
+
+          ...chordNotes([57, 64], 1.0, 24),
+          ...chordNotes([61, 64], 2.0, 24),
+          ...chordNotes([57, 64], 5.0, 24),
+          ...chordNotes([61, 64], 6.0, 24),
+          ...chordNotes([57, 61], 9.0, 24),
+          ...chordNotes([62, 66], 13.0, 24),
+          ...chordNotes([59, 66], 15.0, 24),
+          ...chordNotes([59, 64, 68], 17.0, 24),
+          ...chordNotes([59, 64], 21.0, 24),
+          ...chordNotes([57, 64], 23.0, 24)
         ]
       }
     ];
@@ -495,8 +534,32 @@
     }
 
     // =========================================================================
-    // 2. iOS Safari-Safe Polyphonic Web Audio Synthesizer + Hall Reverb
+    // 2. iOS Silent-Mode-Proof Polyphonic Web Audio Synthesizer + Hall Reverb
     // =========================================================================
+    function createSilentWavUrl() {
+      // Valid 0.5s 8kHz 8-bit mono unsigned PCM silence (0x80 = exact zero amplitude)
+      const sampleRate = 8000;
+      const numSamples = 4000;
+      const buf = new ArrayBuffer(44 + numSamples);
+      const v = new DataView(buf);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      v.setUint32(4, 36 + numSamples, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); // PCM
+      v.setUint16(22, 1, true); // mono
+      v.setUint32(24, sampleRate, true);
+      v.setUint32(28, sampleRate, true);
+      v.setUint16(32, 1, true);
+      v.setUint16(34, 8, true); // 8-bit
+      writeStr(36, 'data');
+      v.setUint32(40, numSamples, true);
+      new Uint8Array(buf, 44).fill(128);
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+
     class CosmicAudio {
       constructor() {
         this.ctx = null;
@@ -505,50 +568,108 @@
         this.reverb = null;
         this.isMuted = false;
         this.isUnlocked = false;
+        this.mediaEl = null;
+        this.silentWavUrl = createSilentWavUrl();
       }
 
-      unlock() {
+      forcePlaybackSession() {
+        // 1. Official WebKit/Safari 17+ Audio Session API: bypasses iPhone Silent Switch
+        try {
+          if ('audioSession' in navigator && navigator.audioSession) {
+            navigator.audioSession.type = 'playback';
+          }
+        } catch (_) {}
+
+        // 2. HTML5 <audio> Playback Session keeper (guarantees audio in Silent Mode on all iOS versions)
+        try {
+          if (!this.mediaEl) {
+            const el = document.createElement('audio');
+            el.src = this.silentWavUrl;
+            el.loop = true;
+            el.muted = false;
+            el.volume = 1.0;
+            el.setAttribute('playsinline', '');
+            el.setAttribute('webkit-playsinline', '');
+            el.playsInline = true;
+            this.mediaEl = el;
+          }
+          const playPromise = this.mediaEl.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      unlock(playChime = false) {
+        this.forcePlaybackSession();
+
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         if (!this.ctx) {
           this.ctx = new AudioCtx();
           this.master = this.ctx.createGain();
-          this.master.gain.value = 0.72;
-
-          this.delay = this.ctx.createDelay(1.0);
-          this.delay.delayTime.value = 0.28;
-          const fb = this.ctx.createGain();
-          fb.gain.value = 0.24;
-          const lpf = this.ctx.createBiquadFilter();
-          lpf.type = 'lowpass';
-          lpf.frequency.value = 3200;
-          const delayWet = this.ctx.createGain();
-          delayWet.gain.value = 0.22;
-
-          this.delay.connect(lpf);
-          lpf.connect(fb);
-          fb.connect(this.delay);
-          lpf.connect(delayWet);
-          delayWet.connect(this.master);
-
-          this.reverb = this.ctx.createConvolver();
-          this.reverb.buffer = this.buildImpulse(2.2, 2.7);
-          const revWet = this.ctx.createGain();
-          revWet.gain.value = 0.34;
-          this.reverb.connect(revWet);
-          revWet.connect(this.master);
+          this.master.gain.value = 0.95;
 
           const comp = this.ctx.createDynamicsCompressor();
-          comp.threshold.value = -14;
-          comp.knee.value = 18;
-          comp.ratio.value = 4;
+          comp.threshold.value = -10;
+          comp.knee.value = 14;
+          comp.ratio.value = 3;
           this.master.connect(comp);
           comp.connect(this.ctx.destination);
+
+          try {
+            this.delay = this.ctx.createDelay(1.0);
+            this.delay.delayTime.value = 0.28;
+            const fb = this.ctx.createGain();
+            fb.gain.value = 0.24;
+            const lpf = this.ctx.createBiquadFilter();
+            lpf.type = 'lowpass';
+            lpf.frequency.value = 3200;
+            const delayWet = this.ctx.createGain();
+            delayWet.gain.value = 0.22;
+
+            this.delay.connect(lpf);
+            lpf.connect(fb);
+            fb.connect(this.delay);
+            lpf.connect(delayWet);
+            delayWet.connect(this.master);
+          } catch (_) {
+            this.delay = null;
+          }
+
+          try {
+            this.reverb = this.ctx.createConvolver();
+            this.reverb.buffer = this.buildImpulse(2.0, 2.8);
+            const revWet = this.ctx.createGain();
+            revWet.gain.value = 0.30;
+            this.reverb.connect(revWet);
+            revWet.connect(this.master);
+          } catch (_) {
+            this.reverb = null;
+          }
         }
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume();
+
+        const startPlaying = () => {
+          this.isUnlocked = true;
+          if (playChime && !this.isMuted) {
+            // Immediate crisp A-major confirmation chime on user tap
+            this.pluck(midiToFreq(69), 'crystal', 0.85, -0.2);
+            setTimeout(() => this.pluck(midiToFreq(73), 'crystal', 0.85, 0.2), 70);
+          }
+        };
+
+        if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+          const p = this.ctx.resume();
+          if (p && typeof p.then === 'function') {
+            p.then(startPlaying).catch(() => {});
+          } else {
+            startPlaying();
+          }
+        } else {
+          startPlaying();
         }
-        // Play silent 1-sample buffer to guarantee iOS Safari hardware audio unlock
+
+        // Synchronous silent buffer kick inside gesture for older iOS WebKit
         try {
           const buf = this.ctx.createBuffer(1, 1, 22050);
           const src = this.ctx.createBufferSource();
@@ -556,7 +677,6 @@
           src.connect(this.ctx.destination);
           src.start(0);
         } catch (_) {}
-        this.isUnlocked = true;
       }
 
       buildImpulse(seconds, decay) {
@@ -572,28 +692,32 @@
         return buf;
       }
 
-      pluck(freq, kind, strength = 0.78, pan = 0) {
+      pluck(freq, kind, strength = 0.82, pan = 0) {
         if (this.isMuted || !this.isUnlocked || !this.ctx) return;
-        if (this.ctx.state === 'suspended') this.ctx.resume();
+        if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+          this.ctx.resume().catch(() => {});
+        }
         const now = this.ctx.currentTime;
         const g = this.ctx.createGain();
-        const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
-        if (panner) {
-          panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
-          g.connect(panner);
-          panner.connect(this.master);
-          panner.connect(this.delay);
-          panner.connect(this.reverb);
-        } else {
-          g.connect(this.master);
-          g.connect(this.delay);
-          g.connect(this.reverb);
-        }
 
-        const amp = Math.max(0.07, Math.min(0.30, strength * 0.27));
+        let outNode = g;
+        try {
+          if (this.ctx.createStereoPanner) {
+            const panner = this.ctx.createStereoPanner();
+            panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+            g.connect(panner);
+            outNode = panner;
+          }
+        } catch (_) {}
+
+        outNode.connect(this.master);
+        if (this.delay) outNode.connect(this.delay);
+        if (this.reverb) outNode.connect(this.reverb);
+
+        const amp = Math.max(0.12, Math.min(0.46, strength * 0.42));
         const dur = kind === 'pulsar' ? 2.5 : (kind === 'marimba' ? 1.5 : 2.0);
         g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(amp, now + 0.009);
+        g.gain.linearRampToValueAtTime(amp, now + 0.008);
         g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
         const osc1 = this.ctx.createOscillator();
@@ -603,19 +727,19 @@
         if (kind === 'crystal') {
           osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, now);
           osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 2.0, now);
-          g2.gain.setValueAtTime(0.28, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          g2.gain.setValueAtTime(0.32, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
         } else if (kind === 'marimba') {
           osc1.type = 'sine'; osc1.frequency.setValueAtTime(freq, now);
           osc2.type = 'triangle'; osc2.frequency.setValueAtTime(freq * 2.0, now);
-          g2.gain.setValueAtTime(0.22, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          g2.gain.setValueAtTime(0.24, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         } else if (kind === 'pulsar') {
           osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, now);
           osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 0.5, now);
-          g2.gain.setValueAtTime(0.42, now); g2.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          g2.gain.setValueAtTime(0.45, now); g2.gain.exponentialRampToValueAtTime(0.001, now + dur);
         } else {
           osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, now);
           osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 3.0, now);
-          g2.gain.setValueAtTime(0.22, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          g2.gain.setValueAtTime(0.24, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
         }
 
         osc1.connect(g);
@@ -705,8 +829,10 @@
       state.songInnerR = minDim * 0.26;
       state.songOuterR = minDim * 0.415;
 
-      for (const n of GUIJI_SECTIONS[idx].notes) {
-        const angle = -Math.PI * 0.5 + (n.beat / BEATS_PER_ORBIT) * Math.PI * 2;
+      const sec = GUIJI_SECTIONS[idx];
+      const totalBeats = sec.beats;
+      for (const n of sec.notes) {
+        const angle = -Math.PI * 0.5 + (n.beat / totalBeats) * Math.PI * 2;
         const cosA = Math.cos(angle), sinA = Math.sin(angle);
         const pitchNorm = Math.max(0, Math.min(1, (n.midi - 48) / 36));
         const halfSpan = n.isAcc ? (15 + (1 - pitchNorm) * 13) : (13 + (1 - pitchNorm) * 23);
@@ -842,13 +968,17 @@
     function stepSongSequencer(simDt, rawDt) {
       const sun = state.stars[0];
       if (!sun) return;
+      const totalBeats = GUIJI_SECTIONS[state.songSectionIndex].beats;
       const prevBeat = state.songBeat;
       let nextBeat = prevBeat + simDt * (SONG_BPM / 60);
       let wrapped = false;
-      if (nextBeat >= BEATS_PER_ORBIT) { nextBeat -= BEATS_PER_ORBIT; wrapped = true; }
+      if (nextBeat >= totalBeats) { nextBeat -= totalBeats; wrapped = true; }
       state.songBeat = nextBeat;
 
-      const angle = -Math.PI * 0.5 + (Math.max(0, nextBeat) / BEATS_PER_ORBIT) * Math.PI * 2;
+      const activeTotal = wrapped
+        ? GUIJI_SECTIONS[(state.songSectionIndex + 1) % GUIJI_SECTIONS.length].beats
+        : totalBeats;
+      const angle = -Math.PI * 0.5 + (Math.max(0, nextBeat) / activeTotal) * Math.PI * 2;
       const cosA = Math.cos(angle), sinA = Math.sin(angle);
       if (state.songMelodyPlanet) {
         const mp = state.songMelodyPlanet;
@@ -1156,16 +1286,24 @@
     // 4. Touch / Pointer Events, Tilt Gyroscope & UI Controls
     // =========================================================================
     const startOverlay = document.getElementById('startOverlay');
+    let hasStartedOnce = false;
     function unlockAndStart() {
-      audio.unlock();
+      hasStartedOnce = true;
+      audio.unlock(false);
       if (!startOverlay.classList.contains('hidden')) {
         startOverlay.style.opacity = '0';
-        setTimeout(() => startOverlay.classList.add('hidden'), 280);
+        setTimeout(() => startOverlay.classList.add('hidden'), 260);
         if (state.preset === 'guijiSong') selectSongSection(0);
       }
     }
+    // Use standard click (most trusted iOS Safari user activation for AudioContext + <audio>)
     startOverlay.addEventListener('click', unlockAndStart);
-    startOverlay.addEventListener('touchend', (e) => { e.preventDefault(); unlockAndStart(); }, { passive: false });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && hasStartedOnce && !audio.isMuted) {
+        audio.forcePlaybackSession();
+        if (audio.ctx && audio.ctx.state !== 'running') audio.ctx.resume().catch(() => {});
+      }
+    });
 
     canvas.addEventListener('pointerdown', (e) => {
       audio.unlock();

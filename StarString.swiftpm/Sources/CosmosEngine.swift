@@ -520,8 +520,9 @@ final class CosmosEngine: ObservableObject {
         songOuterRadius = minDim * 0.405
 
         let section = TrajectorySong.sections[idx]
+        let totalBeats = section.beats
         for note in section.notes {
-            let angle = -Double.pi * 0.5 + (note.beat / TrajectorySong.beatsPerOrbit) * 2.0 * Double.pi
+            let angle = -Double.pi * 0.5 + (note.beat / totalBeats) * 2.0 * Double.pi
             let cosA = CGFloat(cos(angle))
             let sinA = CGFloat(sin(angle))
 
@@ -549,21 +550,24 @@ final class CosmosEngine: ObservableObject {
     }
 
     private func stepSongSequencer(simDt: Double, rawDt: Double) {
-        guard let sun = stars.first else { return }
+        guard let sun = stars.first, TrajectorySong.sections.indices.contains(songSectionIndex) else { return }
+        let totalBeats = TrajectorySong.sections[songSectionIndex].beats
         let prevBeat = songBeat
         let beatsPerSecond = TrajectorySong.bpm / 60.0
         var nextBeat = prevBeat + simDt * beatsPerSecond
 
         var wrapped = false
-        if nextBeat >= TrajectorySong.beatsPerOrbit {
-            nextBeat -= TrajectorySong.beatsPerOrbit
+        if nextBeat >= totalBeats {
+            nextBeat -= totalBeats
             wrapped = true
         }
         songBeat = nextBeat
 
         // Update positions of synchronized inner (melody) & outer (chord) planets
+        let nextSectionIdx = (songSectionIndex + 1) % TrajectorySong.sections.count
+        let activeTotal = wrapped ? TrajectorySong.sections[nextSectionIdx].beats : totalBeats
         let clampedBeat = max(0.0, nextBeat)
-        let angle = -Double.pi * 0.5 + (clampedBeat / TrajectorySong.beatsPerOrbit) * 2.0 * Double.pi
+        let angle = -Double.pi * 0.5 + (clampedBeat / activeTotal) * 2.0 * Double.pi
         let cosA = CGFloat(cos(angle))
         let sinA = CGFloat(sin(angle))
 
